@@ -96,6 +96,28 @@ accounted deposits and sponsor UTxOs and pays the configured winners.
 Participation receipts and sponsor receipts make the accounting unforgeable:
 a random UTxO with a copied datum but no receipt is ignored by settlement.
 
+### Social layer
+
+The app adds a social layer around the on-chain competition:
+
+- **Profiles** keyed to the trader's payment key hash: username, bio, avatar
+  colour, X handle.
+- **Follows** between traders, with a “Following” activity feed.
+- **Community pulse** on the dashboard: joins, trades, sponsorships, wins.
+- **Fixtures** page (`/fixtures`): upcoming tournaments grouped by day, with
+  the field of participants already registered.
+- **Tournament talk**: public comments on each tournament.
+- **Share actions**: copy invite link or share to X.
+- **Trader profiles** (`/traders/<pkh>`): stats, badges, recent activity and
+  a public follow button.
+- **Private invite links** (`/join/<code>`): resolve an invite code to its
+  tournament.
+
+Social data is off-chain and does not affect funds or eligibility. Profile,
+follow and comment writes are keyed to the wallet's payment key hash in the UI;
+the MVP API does not verify a wallet signature for these non-financial actions.
+That is documented as a limitation.
+
 Read [`spec/tournament.md`](spec/tournament.md) for the full state machine,
 datum, redeemers, invariants and trust model.
 
@@ -297,9 +319,10 @@ cardano-tournament-protocol/
 ├── off-chain/
 │   └── src/{contract,node,cli}.ts
 ├── web/
-│   ├── app/                 # landing, explorer, create, dashboard, trade, wallet
-│   ├── components/
-│   ├── lib/                 # SQLite, CoinGecko, portfolios, leaderboard
+│   ├── app/                 # landing, fixtures, explorer, create, dashboard,
+│   │                        # tournament detail, trade, traders, wallet, join
+│   ├── components/          # social buttons, tournament talk, feed, charts
+│   ├── lib/                 # SQLite, CoinGecko, portfolios, leaderboard, social
 │   └── scripts/seed-demo.ts # optional UI-only demo data, not chain data
 ├── devnet/
 ├── blueprint/plutus.json
@@ -309,10 +332,10 @@ cardano-tournament-protocol/
 
 ## Optional UI demo data
 
-`web/scripts/seed-demo.ts` inserts four **fake** tournaments, portfolios and
-price snapshots so the interface can be reviewed without a chain. It is not
-on-chain data and is not run automatically. Delete `web/data/tradewars.db`
-before a real demo.
+`web/scripts/seed-demo.ts` inserts four **fake** tournaments, portfolios, price
+snapshots, profiles, follows, activity and comments so the interface can be
+reviewed without a chain. It is not on-chain data and is not run automatically.
+Delete `web/data/tradewars.db` before a real demo.
 
 ## Credits
 

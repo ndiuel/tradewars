@@ -12,13 +12,16 @@ import {
 } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { SectionHeading } from "@/components/section-heading";
 import { Stat } from "@/components/stat";
+import { StatusPill } from "@/components/status-pill";
 import { TournamentCard } from "@/components/tournament-card";
 import { ASSETS, STATUS_LABEL } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { fetchPrices } from "@/lib/prices";
-import { listTournaments } from "@/lib/tournaments";
+import { profileFor, upcomingFixtures } from "@/lib/social";
+import { getParticipants, listTournaments } from "@/lib/tournaments";
 import { formatAda, formatPct, formatUsd } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -43,9 +46,10 @@ function protocolStats() {
 
 export default async function LandingPage() {
   const stats = protocolStats();
-  const live = listTournaments({ status: "registration_open", limit: 3 });
-  const active = listTournaments({ status: "active", limit: 3 });
+  const live = listTournaments({ status: "registration_open", visibility: "public", limit: 3 });
+  const active = listTournaments({ status: "active", visibility: "public", limit: 3 });
   const featured = [...live, ...active].slice(0, 3);
+  const fixtures = upcomingFixtures(3);
   let prices: Awaited<ReturnType<typeof fetchPrices>> | null = null;
   try {
     prices = await fetchPrices();
@@ -227,6 +231,84 @@ export default async function LandingPage() {
           </div>
         )}
       </section>
+
+      {/* Fixtures */}
+      {fixtures.length > 0 ? (
+        <section className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+          <SectionHeading
+            eyebrow="Social fixtures"
+            title="Next on the schedule"
+            description="See who is already in before you commit. Follow traders to keep their fixtures in your feed."
+            action={
+              <Link href="/fixtures" className="btn-secondary">
+                Full schedule <ArrowRight className="h-4 w-4" />
+              </Link>
+            }
+          />
+          <div className="mt-6 divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+            {fixtures.map((fixture) => {
+              const participants = getParticipants(fixture.id).slice(0, 5);
+              return (
+                <Link
+                  key={fixture.id}
+                  href={`/tournaments/${fixture.id}`}
+                  className="flex flex-wrap items-center gap-4 px-5 py-4 transition hover:bg-white/[0.03]"
+                >
+                  <div className="w-24 shrink-0">
+                    <p className="mono text-lg font-semibold">
+                      {new Date(fixture.start_time).toLocaleTimeString("en-US", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                    <p className="text-[10px] text-white/30">
+                      {new Date(fixture.start_time).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <StatusPill
+                        status={fixture.status}
+                        label={STATUS_LABEL[fixture.status] ?? fixture.status}
+                      />
+                      <span className="text-[10px] text-white/25">{fixture.visibility}</span>
+                    </div>
+                    <p className="display mt-1.5 text-base font-semibold">{fixture.name}</p>
+                  </div>
+                  <div className="hidden items-center gap-3 sm:flex">
+                    <div className="flex -space-x-2">
+                      {participants.map((participant) => {
+                        const profile = profileFor(participant.pkh);
+                        return (
+                          <ProfileAvatar
+                            key={participant.pkh}
+                            username={profile.username}
+                            color={profile.avatarColor}
+                            size="sm"
+                            className="ring-2 ring-ink-900"
+                          />
+                        );
+                      })}
+                    </div>
+                    <span className="text-[10px] text-white/30">
+                      {fixture.participant_count} in
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <p className="label">Prize</p>
+                    <p className="mono mt-1 text-sm text-lime-300">
+                      {formatAda(BigInt(fixture.prize_pool_lovelace))}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {/* How it works */}
       <section className="mx-auto max-w-7xl px-5 py-14 lg:px-8">

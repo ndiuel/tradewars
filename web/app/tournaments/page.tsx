@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search, SlidersHorizontal } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
+import { JoinByCode } from "@/components/join-by-code";
 import { SectionHeading } from "@/components/section-heading";
 import { TournamentCard } from "@/components/tournament-card";
 import { listTournaments } from "@/lib/tournaments";
@@ -20,6 +21,7 @@ export default async function TournamentsPage({
   const tournaments = listTournaments({
     search: search || undefined,
     status: status || undefined,
+    visibility: "public",
     maxEntry: Number.isFinite(maxEntry) ? maxEntry : undefined,
   });
 
@@ -65,6 +67,10 @@ export default async function TournamentsPage({
           <SlidersHorizontal className="h-4 w-4" /> Filter
         </button>
       </form>
+
+      <div className="mt-3">
+        <JoinByCode />
+      </div>
 
       <div className="mt-6 flex items-center justify-between text-xs text-white/35">
         <span>{tournaments.length} tournaments</span>

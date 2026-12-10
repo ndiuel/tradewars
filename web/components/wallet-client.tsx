@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, ExternalLink, Wallet } from "lucide-react";
 
 import { useWallet } from "@/components/providers";
+import { ProfileEditor } from "@/components/profile-editor";
 import { explorerAddressUrl, explorerTxUrl } from "@/lib/client-chain";
 import { formatAda, shortAddress, timeAgo } from "@/lib/utils";
 
@@ -106,6 +107,8 @@ export function WalletClient() {
             <li>Refunds are available only after a valid cancellation.</li>
           </ul>
         </div>
+
+        <ProfileEditor />
       </div>
 
       <div className="panel p-5">

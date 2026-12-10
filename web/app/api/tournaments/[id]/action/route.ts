@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { recordActivity } from "@/lib/social";
 import {
   ensureParticipant,
   getTournament,
@@ -30,12 +31,26 @@ export async function POST(
     const body = schema.parse(await request.json());
     if (body.action === "register") {
       ensureParticipant(id, body.pkh, body.address, body.txHash);
+      recordActivity({
+        pkh: body.pkh,
+        tournamentId: id,
+        kind: "joined",
+        message: `joined ${tournament.name}`,
+      });
     }
     if (body.action === "open") updateTournamentStatus(id, "registration_open");
     if (body.action === "activate") updateTournamentStatus(id, "active");
     if (body.action === "end") updateTournamentStatus(id, "ended");
     if (body.action === "cancel") updateTournamentStatus(id, "cancelled");
     if (body.action === "settle") updateTournamentStatus(id, "settled");
+    if (body.action === "sponsor") {
+      recordActivity({
+        pkh: body.pkh,
+        tournamentId: id,
+        kind: "sponsored",
+        message: `sponsored ${tournament.name}`,
+      });
+    }
     if (body.txHash) {
       recordTransaction({
         tournamentId: id,

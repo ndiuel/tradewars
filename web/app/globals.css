@@ -2,10 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Overpass Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/overpass-mono-400.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Overpass Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/overpass-mono-500.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Overpass Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/overpass-mono-600.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Overpass Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/overpass-mono-700.ttf") format("truetype");
+}
+
 :root {
-  --font-display: "Bahnschrift", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  --font-display: "Overpass Mono", "Cascadia Mono", ui-monospace, monospace;
+  --font-body: "Overpass Mono", "Cascadia Mono", ui-monospace, monospace;
+  --font-mono: "Overpass Mono", "Cascadia Mono", ui-monospace, monospace;
 }
 
 * {

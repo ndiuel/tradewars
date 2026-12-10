@@ -6,6 +6,7 @@ import { computePayouts } from "cardano-tournament-protocol-off-chain";
 import { db } from "@/lib/db";
 import { computeLeaderboard } from "@/lib/portfolio";
 import { freezeTournamentPrices, PriceUnavailableError } from "@/lib/prices";
+import { recordActivity } from "@/lib/social";
 import {
   getTournament,
   syncTournament,
@@ -85,6 +86,15 @@ export async function POST(
       `INSERT INTO settlements (tournament_id, winners_json, results_hash, status)
        VALUES (?, ?, ?, 'pending')`,
     ).run(id, JSON.stringify(winners), resultsHash);
+    for (const winner of winners) {
+      recordActivity({
+        pkh: winner.participant,
+        tournamentId: id,
+        kind: "won",
+        message: `finished #${winner.rank} in ${tournament.name}`,
+        metadata: { rank: winner.rank, amount: winner.amount },
+      });
+    }
     updateTournamentStatus(id, "ended");
     return NextResponse.json({
       winners,

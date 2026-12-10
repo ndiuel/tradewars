@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 
 import { db } from "../lib/db";
+import { follow, recordActivity, upsertProfile } from "../lib/social";
 
 const now = Date.now();
 const day = 24 * 60 * 60_000;
@@ -22,6 +23,22 @@ const assets = [
   { id: "xrp", price: 214 },
   { id: "doge", price: 17 },
 ];
+
+db.exec(`
+  DELETE FROM comments;
+  DELETE FROM activity;
+  DELETE FROM follows;
+  DELETE FROM profiles;
+  DELETE FROM settlements;
+  DELETE FROM trades;
+  DELETE FROM holdings;
+  DELETE FROM portfolios;
+  DELETE FROM participants;
+  DELETE FROM tournament_prices;
+  DELETE FROM tournaments;
+  DELETE FROM price_snapshots;
+  DELETE FROM transactions;
+`);
 
 const rawHash = createHash("sha256").update("tradewars-demo-prices").digest("hex");
 const insertSnapshot = db.prepare(
@@ -232,3 +249,113 @@ const write = db.transaction(() => {
 
 write();
 console.log(`Seeded ${demos.length} demo tournaments.`);
+
+// ---------------------------------------------------------------------------
+// Social fixtures demo data: profiles, follows, activity and tournament talk.
+// ---------------------------------------------------------------------------
+const names = [
+  "satoshi_son",
+  "ada_maxi",
+  "blockwhale",
+  "liquidity_lu",
+  "chart_carl",
+  "degen_dana",
+  "plutus_pat",
+  "keto_kid",
+  "nft_nina",
+  "stake_sam",
+  "oracle_omar",
+  "vault_vic",
+];
+const bios = [
+  "Momentum first, questions later.",
+  "Cardano native. Long horizon, short fuse.",
+  "I only trade things that have a whitepaper.",
+  "Liquidity is a personality trait.",
+  "Charts are just vibes with axes.",
+  "Here for the volatility and the group chat.",
+  "Smart contracts, dumber trades.",
+  "I have a system. It is mostly coffee.",
+  "NFTs, but make it a portfolio.",
+  "Staking is my risk management.",
+  "I read the docs so you don't have to.",
+  "Vaulting through the drawdown.",
+];
+
+const social = db.transaction(() => {
+  demos.forEach((demo, demoIndex) => {
+    const organiser = hex(String(demoIndex + 5).padStart(2, "0").slice(-2), 28);
+    upsertProfile(organiser, {
+      username: demoIndex === 0 ? "tradewars_hq" : `host_${demoIndex + 1}`,
+      bio: "Tournament organiser on TradeWars.",
+      avatarColor: "#c2f23c",
+    });
+    recordActivity({
+      pkh: organiser,
+      tournamentId: demo.id,
+      kind: "created",
+      message: `created ${demo.name}`,
+    });
+
+    for (let index = 0; index < demo.participants; index++) {
+      const pkh = hex(String(index + 1).padStart(2, "0"), 28);
+      upsertProfile(pkh, {
+        username: names[index % names.length]!,
+        bio: bios[index % bios.length]!,
+        avatarColor: ["#c2f23c", "#3dd6f5", "#ff7a6e", "#f5b93d", "#b18cff", "#52e0a4"][index % 6],
+      });
+      recordActivity({
+        pkh,
+        tournamentId: demo.id,
+        kind: "joined",
+        message: `joined ${demo.name}`,
+      });
+      if (index % 2 === 0) {
+        recordActivity({
+          pkh,
+          tournamentId: demo.id,
+          kind: "trade",
+          message: `bought ${(0.002 + index * 0.0004).toFixed(4)} BTC in ${demo.name}`,
+        });
+      }
+      if (demo.settled && index < 3) {
+        recordActivity({
+          pkh,
+          tournamentId: demo.id,
+          kind: "won",
+          message: `finished #${index + 1} in ${demo.name}`,
+        });
+      }
+    }
+
+    // A social graph: each trader follows the next two traders.
+    for (let index = 0; index < demo.participants; index++) {
+      const follower = hex(String(index + 1).padStart(2, "0"), 28);
+      const next = hex(String(((index + 1) % demo.participants) + 1).padStart(2, "0"), 28);
+      const next2 = hex(String(((index + 2) % demo.participants) + 1).padStart(2, "0"), 28);
+      try {
+        follow(follower, next);
+        follow(follower, next2);
+      } catch {
+        // self-follow edge case in tiny fields
+      }
+    }
+  });
+
+  const talk = [
+    { pkh: hex("01", 28), body: "Opening with 60% cash. Let the first candle pick a direction." },
+    { pkh: hex("02", 28), body: "BTC looks heavy into the weekend. I'm fading the pump." },
+    { pkh: hex("03", 28), body: "Cardano at this level is either a gift or a trap. I'm in." },
+    { pkh: hex("04", 28), body: "Reminder: the tie-break is the lower key hash. Play the game, not the ref." },
+    { pkh: hex("01", 28), body: "Settled. Good luck to everyone still holding." },
+  ];
+  const insertComment = db.prepare(
+    `INSERT INTO comments (tournament_id, pkh, body, created_at) VALUES (?, ?, ?, ?)`,
+  );
+  talk.forEach((item, index) => {
+    insertComment.run(demos[0]!.id, item.pkh, item.body, now - (talk.length - index) * 900_000);
+  });
+});
+
+social();
+console.log("Seeded social fixtures demo data.");

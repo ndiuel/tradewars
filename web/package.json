@@ -2,6 +2,7 @@
   "name": "tradewars",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "TradeWars — permissionless Cardano tournament protocol",
   "scripts": {
     "dev": "next dev",

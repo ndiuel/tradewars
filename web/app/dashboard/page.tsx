@@ -1,5 +1,7 @@
+import { CommunityPulse } from "@/components/community-pulse";
 import { DashboardClient } from "@/components/dashboard-client";
 import { SectionHeading } from "@/components/section-heading";
+import { activityFeed } from "@/lib/social";
 import { recentWinners } from "@/lib/tournaments";
 import { formatAda, shortAddress, timeAgo } from "@/lib/utils";
 
@@ -7,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default function DashboardPage() {
   const winners = recentWinners();
+  const activity = activityFeed({ limit: 12 });
   return (
     <div className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
       <SectionHeading
@@ -16,6 +19,20 @@ export default function DashboardPage() {
       />
       <div className="mt-8">
         <DashboardClient />
+      </div>
+
+      <div className="mt-10 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <CommunityPulse initialActivity={activity} />
+        <div className="panel p-5">
+          <p className="label text-lime-300/80">How to win</p>
+          <h2 className="display mt-2 text-xl font-semibold">Social edge</h2>
+          <ul className="mt-4 space-y-3 text-sm leading-relaxed text-white/45">
+            <li>Follow traders to see their entries and results in your feed.</li>
+            <li>Fixtures show who is already in before you commit ADA.</li>
+            <li>Tournament talk is public — call your picks and compare notes.</li>
+            <li>Leaderboard ties break on the lower key hash, fixed up front.</li>
+          </ul>
+        </div>
       </div>
 
       <section className="mt-12">

@@ -151,5 +151,52 @@ function migrate(database: Database.Database): void {
     );
 
     CREATE INDEX IF NOT EXISTS transactions_wallet_idx ON transactions(pkh, created_at);
+
+    CREATE TABLE IF NOT EXISTS profiles (
+      pkh TEXT PRIMARY KEY,
+      username TEXT,
+      bio TEXT NOT NULL DEFAULT '',
+      avatar_color TEXT NOT NULL DEFAULT '#c2f23c',
+      twitter TEXT,
+      created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+      updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_idx
+      ON profiles(username COLLATE NOCASE)
+      WHERE username IS NOT NULL;
+
+    CREATE TABLE IF NOT EXISTS follows (
+      follower_pkh TEXT NOT NULL,
+      following_pkh TEXT NOT NULL,
+      created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+      PRIMARY KEY (follower_pkh, following_pkh)
+    );
+
+    CREATE INDEX IF NOT EXISTS follows_following_idx ON follows(following_pkh);
+
+    CREATE TABLE IF NOT EXISTS activity (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pkh TEXT NOT NULL,
+      tournament_id TEXT,
+      kind TEXT NOT NULL,
+      message TEXT NOT NULL,
+      metadata_json TEXT,
+      created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+    );
+
+    CREATE INDEX IF NOT EXISTS activity_created_idx ON activity(created_at);
+    CREATE INDEX IF NOT EXISTS activity_pkh_idx ON activity(pkh, created_at);
+
+    CREATE TABLE IF NOT EXISTS comments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tournament_id TEXT NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+      pkh TEXT NOT NULL,
+      body TEXT NOT NULL,
+      created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+    );
+
+    CREATE INDEX IF NOT EXISTS comments_tournament_idx
+      ON comments(tournament_id, created_at);
   `);
 }

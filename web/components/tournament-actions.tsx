@@ -349,7 +349,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
           </button>
         ) : null}
 
-        {["registration_open", "active", "ended"].includes(tournament.status) ? (
+        {["registration_open", "active"].includes(tournament.status) ? (
           <div className="rounded-xl border border-white/[0.07] bg-ink-950/40 p-3">
             <p className="text-xs font-medium text-white/60">Sponsor this prize pool</p>
             <div className="mt-2 flex gap-2">

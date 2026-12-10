@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { recordActivity } from "@/lib/social";
 import { createTournament, listTournaments } from "@/lib/tournaments";
 
 const createSchema = z.object({
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const tournaments = listTournaments({
     search: searchParams.get("search") ?? undefined,
-    visibility: searchParams.get("visibility") ?? undefined,
+    visibility: searchParams.get("visibility") ?? "public",
     status: searchParams.get("status") ?? undefined,
     minEntry: searchParams.get("minEntry")
       ? Number(searchParams.get("minEntry"))
@@ -52,6 +53,12 @@ export async function POST(request: Request) {
     createTournament({
       ...input,
       entryFeeLovelace: BigInt(input.entryFeeLovelace),
+    });
+    recordActivity({
+      pkh: input.organiserPkh,
+      tournamentId: input.id,
+      kind: "created",
+      message: `created ${input.name}`,
     });
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {

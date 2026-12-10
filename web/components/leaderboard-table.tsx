@@ -51,7 +51,12 @@ export function LeaderboardTable({
                 </span>
               </td>
               <td className="table-cell pr-3">
-                <p className="mono text-xs text-white/70">{shortAddress(entry.pkh, 6)}</p>
+                <Link
+                  href={`/traders/${entry.pkh}`}
+                  className="mono text-xs text-white/70 hover:text-lime-300"
+                >
+                  {shortAddress(entry.pkh, 6)}
+                </Link>
                 <p className="text-[10px] text-white/25">{shortAddress(entry.walletAddress, 8)}</p>
               </td>
               <td className="table-cell pr-3 text-right">

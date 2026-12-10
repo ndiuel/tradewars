@@ -1,7 +1,7 @@
 {
   "preamble": {
     "title": "cardano-tournament-protocol/on-chain",
-    "description": "On-chain validators for cardano-tournament-protocol",
+    "description": "TradeWars on-chain tournament and prize-pool validators",
     "version": "0.0.0",
     "plutusVersion": "v3",
     "compiler": {

@@ -94,11 +94,15 @@ just test-off-chain
    closed rather than inventing a price, but a determined operator could trade
    around a short outage.
 6. **Private tournaments.** Invite codes are not enforced cryptographically.
-7. **Sponsor refunds.** A sponsor must sign a refund after cancellation; lost
+7. **Social actions are not signature-authenticated.** Profiles, follows and
+   comments are keyed to the wallet's payment key hash by the UI, but the MVP
+   API accepts a pkh in the request. They never move funds; do not treat social
+   identity as stronger than a display name.
+8. **Sponsor refunds.** A sponsor must sign a refund after cancellation; lost
    keys lock the contribution.
-8. **Contract library.** `contracts-library-aiken` v0.2.0 is pre-release and
+9. **Contract library.** `contracts-library-aiken` v0.2.0 is pre-release and
    unaudited.
-9. **No mainnet deployment.** Preprod only.
+10. **No mainnet deployment.** Preprod only.
 
 ## Operational security
 

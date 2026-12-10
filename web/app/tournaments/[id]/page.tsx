@@ -13,10 +13,15 @@ import {
 } from "lucide-react";
 
 import { Countdown } from "@/components/countdown";
+import { FollowButton } from "@/components/follow-button";
 import { LeaderboardTable } from "@/components/leaderboard-table";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { SectionHeading } from "@/components/section-heading";
+import { ShareButtons } from "@/components/share-buttons";
 import { StatusPill } from "@/components/status-pill";
 import { TournamentActions } from "@/components/tournament-actions";
+import { TournamentTalk } from "@/components/tournament-talk";
+import { getComments, profileFor } from "@/lib/social";
 import { STATUS_LABEL } from "@/lib/constants";
 import {
   getParticipants,
@@ -42,6 +47,7 @@ export default async function TournamentDetailPage({
   if (!tournament) notFound();
   const entries = leaderboardFor(id);
   const participants = getParticipants(id);
+  const comments = getComments(id);
   const entry = BigInt(tournament.entry_fee_lovelace);
   const pool =
     BigInt(tournament.prize_pool_lovelace) > 0n
@@ -84,7 +90,13 @@ export default async function TournamentDetailPage({
             {tournament.description || "A TradeWars virtual trading competition."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col items-end gap-3">
+          <ShareButtons
+            title={tournament.name}
+            path={`/tournaments/${id}`}
+            inviteCode={tournament.invite_code}
+          />
+          <div className="flex flex-wrap gap-2">
           {tournament.status === "active" ? (
             <Link href={`/tournaments/${id}/trade`} className="btn-primary">
               Trade now <ArrowUpRight className="h-4 w-4" />
@@ -93,6 +105,7 @@ export default async function TournamentDetailPage({
           <Link href={`/tournaments/${id}/leaderboard`} className="btn-secondary">
             Full leaderboard
           </Link>
+          </div>
         </div>
       </div>
 
@@ -243,23 +256,44 @@ export default async function TournamentDetailPage({
               {participants.length === 0 ? (
                 <p className="p-5 text-sm text-white/40">No one has joined yet.</p>
               ) : (
-                participants.map((participant) => (
+                participants.map((participant) => {
+                  const profile = profileFor(participant.pkh);
+                  return (
                   <div key={participant.pkh} className="flex items-center justify-between px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[11px] text-white/60">
-                        {participant.pkh.slice(0, 2)}
-                      </span>
+                      <ProfileAvatar
+                        username={profile.username}
+                        color={profile.avatarColor}
+                      />
                       <div>
-                        <p className="mono text-xs text-white/70">{participant.pkh.slice(0, 16)}…</p>
-                        <p className="text-[10px] text-white/25">{participant.wallet_address.slice(0, 22)}…</p>
+                        <Link
+                          href={`/traders/${participant.pkh}`}
+                          className="text-xs font-semibold text-white/80 hover:text-lime-300"
+                        >
+                          {profile.username}
+                        </Link>
+                        <p className="mono text-[10px] text-white/25">
+                          {participant.pkh.slice(0, 16)}…
+                        </p>
                       </div>
                     </div>
-                    <span className="chip">{participant.status}</span>
+                    <div className="flex items-center gap-2">
+                      <FollowButton
+                        targetPkh={participant.pkh}
+                        initialFollowing={false}
+                        initialFollowers={0}
+                        compact
+                      />
+                      <span className="chip">{participant.status}</span>
+                    </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </section>
+
+          <TournamentTalk tournamentId={id} initialComments={comments} />
         </div>
 
         <aside className="space-y-4">

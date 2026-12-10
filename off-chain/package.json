@@ -1,7 +1,7 @@
 {
   "name": "cardano-tournament-protocol-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard bindings for cardano-tournament-protocol — importable as a library",
+  "description": "TradeWars tournament transaction builders for cardano-tournament-protocol — importable as a library",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
