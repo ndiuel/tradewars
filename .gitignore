@@ -23,3 +23,17 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Web app
+web/.next/
+web/data/
+web/out/
+
+
+# On-chain build artifact (blueprint/plutus.json is the shared copy)
+on-chain/plutus.json
+
+
+# Next.js incremental build info
+web/tsconfig.tsbuildinfo
+

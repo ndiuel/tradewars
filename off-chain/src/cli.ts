@@ -1,15 +1,19 @@
-import { getBundledValidators, hasBundledBlueprint } from "./contract.js";
-import { createGiftCardContractFromEnv, loadEnv, topupOnDevnet } from "./node.js";
+import { resolvePaymentKeyHash } from "@meshsdk/core";
 
-// Runnable entry point for `just dev` / `npm start` and the `create` / `redeem`
-// commands. It submits real transactions when the blueprint is bundled and the
-// required environment variables are present, and degrades to guidance
-// otherwise. The blueprint is bundled from ../blueprint/plutus.json before this
-// runs (the npm "pre" hooks call scripts/bundle-blueprint.mjs).
-//
-//   npm start                       # status: blueprint + env readiness
-//   npx tsx src/cli.ts create <name> <lovelace>
-//   npx tsx src/cli.ts redeem <createTxHash>
+import {
+  computePayouts,
+  hasBundledBlueprint,
+  TournamentConfig,
+} from "./contract.js";
+import {
+  createTournamentContractFromEnv,
+  loadEnv,
+  topupOnDevnet,
+} from "./node.js";
+
+// Runnable entry point for `just dev` / `npm start` and the CLI commands.
+// Submits real transactions when the blueprint is bundled and the environment
+// is ready; otherwise prints what is missing.
 
 function printStatus(): void {
   if (!hasBundledBlueprint()) {
@@ -19,21 +23,17 @@ function printStatus(): void {
     );
     return;
   }
-
-  const { giftCard, redeem } = getBundledValidators();
-  console.log("Bundled on-chain blueprint:");
-  console.log(`  gift_card (mint):  ${giftCard.length} hex chars`);
-  console.log(`  redeem    (spend): ${redeem.length} hex chars`);
-  console.log("");
-
+  console.log("Bundled on-chain blueprint: tournament.mint/spend/else");
   const env = loadEnv();
   if (env.ok) {
-    console.log("Environment ready.");
-    console.log("Run a transaction:");
-    console.log("  npx tsx src/cli.ts create <tokenName> <lovelace>");
-    console.log("  npx tsx src/cli.ts redeem <createTxHash>");
+    console.log(`Environment ready (${env.env.network}).`);
+    console.log("Commands:");
+    console.log("  create-demo");
+    console.log("  open <seedTxHash> <seedOutputIndex>");
+    console.log("  register <seedTxHash> <seedOutputIndex>");
+    console.log("  state <seedTxHash> <seedOutputIndex>");
   } else {
-    console.log("To submit transactions, set the following (see .env.example):");
+    console.log("To submit transactions, set (see .env.example):");
     for (const key of env.missing) console.log(`  - ${key}`);
   }
 }
@@ -48,76 +48,143 @@ function requireEnv() {
   const env = loadEnv();
   if (!env.ok) {
     throw new Error(
-      `Missing required configuration: ${env.missing.join(", ")}. ` +
-        "See .env.example.",
+      `Missing required configuration: ${env.missing.join(", ")}. See .env.example.`,
     );
   }
   return env.env;
 }
 
-async function create(tokenName: string, lovelace: string): Promise<void> {
+async function ready() {
   const env = requireEnv();
-  const { contract, wallet, provider } = await createGiftCardContractFromEnv({ env });
-
-  // On a local devnet, top the wallet up from the faucet so a fresh wallet has
-  // funds + collateral. Amount is in ADA. No-op (and not needed) on Blockfrost.
+  const { contract, wallet, provider } = await createTournamentContractFromEnv({
+    env,
+  });
   const address = await wallet.getChangeAddress();
-  const topped = await topupOnDevnet(provider, address, "10000"); // 10,000 ADA
-  if (topped) console.log(`Funded ${address.slice(0, 20)}… from the devnet faucet.`);
-
-  const built = await contract.createGiftCard(tokenName, { lovelace: BigInt(lovelace) });
-  await built.sign(); // the wallet signs
-  await built.submit();
-  const { txHash } = built;
-
-  console.log(`Gift card "${tokenName}" created.`);
-  console.log(`  tx: ${txHash}`);
-  console.log("Once it is confirmed on chain, redeem it with:");
-  console.log(`  npx tsx src/cli.ts redeem ${txHash}`);
+  if (env.provider.kind === "yaci") {
+    const topped = await topupOnDevnet(provider, address, "10000");
+    if (topped) console.log(`Funded ${address} from the devnet faucet.`);
+  }
+  const pkh = resolvePaymentKeyHash(address);
+  return { contract, wallet, provider, address, pkh };
 }
 
-async function redeem(createTxHash: string): Promise<void> {
-  const env = requireEnv();
-  const { contract } = await createGiftCardContractFromEnv({ env });
+async function createDemo(): Promise<void> {
+  const { contract, wallet, pkh } = await ready();
+  const now = Date.now();
+  const config: TournamentConfig = {
+    organiser: { type: "vkey", hash: pkh },
+    settlementAuthority: { type: "vkey", hash: pkh },
+    platformReceiver: { type: "vkey", hash: pkh },
+    name: "TradeWars Demo Cup",
+    entryFee: 10_000_000n,
+    minParticipants: 3,
+    maxParticipants: 10,
+    registrationDeadline: now + 24 * 60 * 60_000,
+    startTime: now + 24 * 60 * 60_000 + 60_000,
+    endTime: now + 3 * 24 * 60 * 60_000,
+    initialBalance: 1_000_000,
+    platformFeeBps: 200,
+    payout: { shares: [6_000, 2_500, 1_500] },
+    disputeWindow: 60 * 60_000,
+  };
+  const seed = await contract.pickSeedUtxo();
+  const created = await contract.createTournament(config, seed, 8_000_000n);
+  await created.built.sign();
+  await created.built.submit();
+  console.log("Tournament created.");
+  console.log(`  policyId: ${created.scripts.policyId}`);
+  console.log(`  address:  ${created.scripts.address}`);
+  console.log(`  seed:     ${seed.txHash}#${seed.outputIndex}`);
+  console.log(`  tx:       ${created.built.txHash}`);
+  console.log("");
+  console.log("Open registration next:");
+  console.log(`  npx tsx src/cli.ts open ${seed.txHash} ${seed.outputIndex}`);
+}
 
-  const giftCardUtxo = await contract.getGiftCardUtxo(createTxHash);
-  if (giftCardUtxo === undefined) {
-    throw new Error(
-      `No gift-card UTxO (output with an inline datum) found in tx ${createTxHash}.`,
-    );
-  }
+async function loadSnapshot(seedTxHash: string, seedIndex: number) {
+  const { contract } = await ready();
+  const seed = { txHash: seedTxHash, outputIndex: seedIndex };
+  const scripts = contract.getScripts(seed);
+  return { contract, scripts, seed };
+}
 
-  const built = await contract.redeemGiftCard(giftCardUtxo);
+async function open(seedTxHash: string, seedIndex: number): Promise<void> {
+  const { contract, scripts } = await loadSnapshot(seedTxHash, seedIndex);
+  const state = await contract.fetchState(scripts);
+  const built = await contract.open(scripts, state);
   await built.sign();
   await built.submit();
-  const { txHash } = built;
+  console.log(`Registration opened: ${built.txHash}`);
+}
 
-  console.log("Gift card redeemed; assets released to your wallet.");
-  console.log(`  tx: ${txHash}`);
+async function register(seedTxHash: string, seedIndex: number): Promise<void> {
+  const { contract, wallet } = await ready();
+  const scripts = contract.getScripts({
+    txHash: seedTxHash,
+    outputIndex: seedIndex,
+  });
+  const state = await contract.fetchState(scripts);
+  const address = await wallet.getChangeAddress();
+  const pkh = resolvePaymentKeyHash(address);
+  const built = await contract.register(scripts, state, pkh);
+  await built.sign();
+  await built.submit();
+  console.log(`Registered ${pkh}: ${built.txHash}`);
+}
+
+async function showState(seedTxHash: string, seedIndex: number): Promise<void> {
+  const { contract, scripts } = await loadSnapshot(seedTxHash, seedIndex);
+  const snapshot = await contract.snapshot(scripts);
+  const { state } = snapshot.state;
+  const total = state.totalEntries + state.sponsorTotal;
+  const { amounts, platformFee } = computePayouts(total, state.config);
+  console.dir(
+    {
+      scripts,
+      status: state.status,
+      participants: state.participants,
+      totalEntries: state.totalEntries.toString(),
+      sponsorTotal: state.sponsorTotal.toString(),
+      projectedPayouts: amounts.map((a) => a.toString()),
+      projectedPlatformFee: platformFee.toString(),
+      winners: state.winners.map((w) => ({
+        ...w,
+        amount: w.amount.toString(),
+      })),
+      deposits: snapshot.deposits.length,
+      sponsors: snapshot.sponsors.length,
+    },
+    { depth: 8 },
+  );
 }
 
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
-
   switch (command) {
     case undefined:
     case "status":
       printStatus();
       break;
-    case "create":
-      if (args.length < 2) {
-        throw new Error("usage: create <tokenName> <lovelace>");
-      }
-      await create(args[0]!, args[1]!);
+    case "create-demo":
+      await createDemo();
       break;
-    case "redeem":
-      if (args.length < 1) {
-        throw new Error("usage: redeem <createTxHash>");
-      }
-      await redeem(args[0]!);
+    case "open":
+      if (args.length < 2) throw new Error("usage: open <seedTxHash> <index>");
+      await open(args[0]!, Number(args[1]));
+      break;
+    case "register":
+      if (args.length < 2)
+        throw new Error("usage: register <seedTxHash> <index>");
+      await register(args[0]!, Number(args[1]));
+      break;
+    case "state":
+      if (args.length < 2) throw new Error("usage: state <seedTxHash> <index>");
+      await showState(args[0]!, Number(args[1]));
       break;
     default:
-      throw new Error(`Unknown command "${command}". Use: status | create | redeem`);
+      throw new Error(
+        `Unknown command "${command}". Use: status | create-demo | open | register | state`,
+      );
   }
 }
 
