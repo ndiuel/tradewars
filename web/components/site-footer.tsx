@@ -19,6 +19,7 @@ export function SiteFooter() {
           <ul className="mt-3 space-y-2 text-sm text-white/55">
             <li><Link className="hover:text-white" href="/tournaments">Explore tournaments</Link></li>
             <li><Link className="hover:text-white" href="/fixtures">Fixtures</Link></li>
+            <li><Link className="hover:text-white" href="/markets">Markets</Link></li>
             <li><Link className="hover:text-white" href="/create">Create a tournament</Link></li>
             <li><Link className="hover:text-white" href="/dashboard">Dashboard</Link></li>
           </ul>

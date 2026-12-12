@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { ASSETS, PRICE_FRESH_MS, PRICE_MAX_STALE_MS } from "@/lib/constants";
+import { coingeckoBase, coingeckoHeaders } from "@/lib/coingecko";
 import { db } from "@/lib/db";
 
 export type PricePoint = {
@@ -59,12 +60,8 @@ export async function fetchPrices(): Promise<PriceResult> {
   if (cached && Date.now() - cached.at < 30_000) return cached.result;
 
   const ids = ASSETS.map((a) => a.coingeckoId).join(",");
-  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_last_updated_at=true`;
-  const headers: Record<string, string> = { accept: "application/json" };
-  const key = process.env.COINGECKO_API_KEY;
-  if (key) {
-    headers[key.startsWith("CG-") ? "x-cg-pro-api-key" : "x-cg-demo-api-key"] = key;
-  }
+  const url = `${coingeckoBase()}/simple/price?ids=${ids}&vs_currencies=usd&include_last_updated_at=true`;
+  const headers = coingeckoHeaders();
 
   try {
     const response = await fetch(url, {

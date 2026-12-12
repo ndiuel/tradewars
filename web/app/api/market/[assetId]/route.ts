@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { ASSET_BY_ID } from "@/lib/constants";
+import { coingeckoBase, coingeckoHeaders } from "@/lib/coingecko";
 
 type CacheEntry = { at: number; points: { t: number; price: number }[] };
 const globalForMarket = globalThis as unknown as {
@@ -19,14 +20,10 @@ export async function GET(
   if (hit && Date.now() - hit.at < 5 * 60_000) {
     return NextResponse.json({ points: hit.points, source: "coingecko", cached: true });
   }
-  const headers: Record<string, string> = { accept: "application/json" };
-  const key = process.env.COINGECKO_API_KEY;
-  if (key) {
-    headers[key.startsWith("CG-") ? "x-cg-pro-api-key" : "x-cg-demo-api-key"] = key;
-  }
+  const headers = coingeckoHeaders();
   try {
     const response = await fetch(
-      `https://api.coingecko.com/api/v3/coins/${asset.coingeckoId}/market_chart?vs_currency=usd&days=1&interval=hourly`,
+      `${coingeckoBase()}/coins/${asset.coingeckoId}/market_chart?vs_currency=usd&days=1&interval=hourly`,
       { headers, cache: "no-store", signal: AbortSignal.timeout(12_000) },
     );
     if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);

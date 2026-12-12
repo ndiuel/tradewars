@@ -118,6 +118,19 @@ follow and comment writes are keyed to the wallet's payment key hash in the UI;
 the MVP API does not verify a wallet signature for these non-financial actions.
 That is documented as a limitation.
 
+### Live markets
+
+- `/markets` is a full markets terminal: asset list, live spot price, 24h
+  change/high/low/volume/market cap, and exchange OHLC candlesticks.
+- Timeframes: 24H, 7D, 30D, 90D and 1Y.
+- The landing page has a compact live 24H candlestick chart and a live price
+  tape with 24h changes.
+- The trading terminal also embeds a 24H candlestick chart for the selected
+  asset.
+- Prices and OHLC come from CoinGecko and are cached (60s for market quotes,
+  5 minutes for candles). Trading still executes at the latest stored spot
+  snapshot, not at a historical candle.
+
 Read [`spec/tournament.md`](spec/tournament.md) for the full state machine,
 datum, redeemers, invariants and trust model.
 
@@ -194,7 +207,8 @@ NEXT_PUBLIC_BLOCKFROST_PROJECT_ID=preprod...
 NEXT_PUBLIC_BLOCKFROST_ENDPOINT=
 BLOCKFROST_API_KEY=preprod...
 BLOCKFROST_ENDPOINT=
-COINGECKO_API_KEY=          # optional; the public endpoint works with limits
+COINGECKO_API_KEY=          # optional; public endpoint works with limits
+COINGECKO_API_BASE=         # pro: https://pro-api.coingecko.com/api/v3
 ```
 
 `BLOCKFROST_API_KEY` is read server-side for sync and results; the
@@ -323,8 +337,9 @@ cardano-tournament-protocol/
 ├── off-chain/
 │   └── src/{contract,node,cli}.ts
 ├── web/
-│   ├── app/                 # landing, fixtures, explorer, create, dashboard,
-│   │                        # tournament detail, trade, traders, wallet, join
+│   ├── app/                 # landing, fixtures, markets, explorer, create,
+│   │                        # dashboard, tournament detail, trade, traders,
+│   │                        # wallet, join
 │   ├── components/          # social buttons, tournament talk, feed, charts
 │   ├── lib/                 # SQLite, CoinGecko, portfolios, leaderboard, social
 │   └── scripts/seed-demo.ts # optional UI-only demo data, not chain data

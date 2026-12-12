@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { useWallet } from "@/components/providers";
+import { CandlestickChart } from "@/components/candlestick-chart";
 import { StatusPill } from "@/components/status-pill";
 import { ASSETS, ASSET_BY_ID, STATUS_LABEL, TRADE_FEE_BPS } from "@/lib/constants";
 import type { LeaderboardEntry, PortfolioView } from "@/lib/portfolio";
@@ -287,6 +288,23 @@ export function TradingTerminal({
             Trading is closed. The terminal becomes read-only after the end time.
           </div>
         ) : null}
+
+        <div className="panel p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="label">Market chart</p>
+              <p className="mt-1 text-sm font-semibold">
+                {asset.symbol}/USD · 24h candles
+              </p>
+            </div>
+            <span className="chip">
+              <span className="h-1.5 w-1.5 rounded-full bg-lime-400" /> CoinGecko
+            </span>
+          </div>
+          <div className="mt-3">
+            <CandlestickChart assetId={assetId} days={1} height={300} compact />
+          </div>
+        </div>
 
         <div className="panel p-5">
           <div className="flex items-center justify-between">

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 const links = [
   { href: "/tournaments", label: "Tournaments" },
   { href: "/fixtures", label: "Fixtures" },
+  { href: "/markets", label: "Markets" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/create", label: "Create" },
   { href: "/wallet", label: "Wallet" },

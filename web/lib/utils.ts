@@ -22,6 +22,16 @@ export function formatUsd(cents: number, digits = 2): string {
   });
 }
 
+export function formatCompactUsd(dollars: number): string {
+  if (!Number.isFinite(dollars) || dollars <= 0) return "—";
+  return dollars.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+}
+
 export function formatPct(value: number, digits = 2): string {
   const sign = value > 0 ? "+" : "";
   return `${sign}${value.toFixed(digits)}%`;

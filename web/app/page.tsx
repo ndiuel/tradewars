@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
+import { LandingMarketChart } from "@/components/landing-market-chart";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { SectionHeading } from "@/components/section-heading";
 import { Stat } from "@/components/stat";
@@ -19,7 +20,7 @@ import { StatusPill } from "@/components/status-pill";
 import { TournamentCard } from "@/components/tournament-card";
 import { ASSETS, STATUS_LABEL } from "@/lib/constants";
 import { db } from "@/lib/db";
-import { fetchPrices } from "@/lib/prices";
+import { fetchMarkets } from "@/lib/markets";
 import { profileFor, upcomingFixtures } from "@/lib/social";
 import { getParticipants, listTournaments } from "@/lib/tournaments";
 import { formatAda, formatPct, formatUsd } from "@/lib/utils";
@@ -50,11 +51,11 @@ export default async function LandingPage() {
   const active = listTournaments({ status: "active", visibility: "public", limit: 3 });
   const featured = [...live, ...active].slice(0, 3);
   const fixtures = upcomingFixtures(3);
-  let prices: Awaited<ReturnType<typeof fetchPrices>> | null = null;
+  let markets: Awaited<ReturnType<typeof fetchMarkets>> | null = null;
   try {
-    prices = await fetchPrices();
+    markets = await fetchMarkets();
   } catch {
-    prices = null;
+    markets = null;
   }
 
   return (
@@ -108,8 +109,8 @@ export default async function LandingPage() {
                 <div>
                   <p className="label">Market tape</p>
                   <p className="mt-1 text-xs text-white/40">
-                    {prices
-                      ? prices.stale
+                    {markets
+                      ? markets.stale
                         ? "Last cached CoinGecko snapshot"
                         : "Live CoinGecko USD prices"
                       : "Market data unavailable"}
@@ -117,12 +118,12 @@ export default async function LandingPage() {
                 </div>
                 <span className="chip">
                   <span className="h-1.5 w-1.5 rounded-full bg-lime-400" />
-                  {prices ? (prices.stale ? "cached" : "live") : "offline"}
+                  {markets ? (markets.stale ? "cached" : "live") : "offline"}
                 </span>
               </div>
               <div className="mt-5 space-y-2">
-                {ASSETS.map((asset, index) => {
-                  const point = prices?.prices[asset.id];
+                {ASSETS.map((asset) => {
+                  const point = markets?.quotes.find((quote) => quote.id === asset.id);
                   return (
                     <div
                       key={asset.id}
@@ -144,7 +145,15 @@ export default async function LandingPage() {
                         <p className="mono text-sm text-white">
                           {point ? formatUsd(point.priceCents) : "—"}
                         </p>
-                        <p className="mono text-[10px] text-white/30">spot</p>
+                        <p
+                          className={`mono text-[10px] ${
+                            point && point.change24h >= 0
+                              ? "text-lime-300/80"
+                              : "text-coral-400/80"
+                          }`}
+                        >
+                          {point ? formatPct(point.change24h) : "—"}
+                        </p>
                       </div>
                     </div>
                   );
@@ -173,7 +182,7 @@ export default async function LandingPage() {
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-1 text-white/45">
             {ASSETS.slice(0, 5).map((asset) => {
-              const point = prices?.prices[asset.id];
+              const point = markets?.quotes.find((quote) => quote.id === asset.id);
               return (
                 <span key={asset.id} className="inline-flex items-center gap-2">
                   <span className="text-white/25">{asset.symbol}</span>
@@ -184,6 +193,25 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* Live chart */}
+      {markets ? (
+        <section className="mx-auto max-w-7xl px-5 pt-8 lg:px-8">
+          <SectionHeading
+            eyebrow="Market terminal"
+            title="The tape, in candles"
+            description="Live CoinGecko spot prices and exchange OHLC candles. Open the full markets terminal for 7D, 30D, 90D and 1Y timeframes."
+            action={
+              <Link href="/markets" className="btn-secondary">
+                Open markets <ArrowRight className="h-4 w-4" />
+              </Link>
+            }
+          />
+          <div className="mt-5">
+            <LandingMarketChart quotes={markets.quotes} />
+          </div>
+        </section>
+      ) : null}
 
       {/* Stats */}
       <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
