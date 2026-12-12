@@ -37,3 +37,6 @@ on-chain/plutus.json
 # Next.js incremental build info
 web/tsconfig.tsbuildinfo
 
+
+off-chain/.wallets.local.json
+

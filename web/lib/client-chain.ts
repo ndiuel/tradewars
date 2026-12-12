@@ -4,6 +4,8 @@ import { BlockfrostProvider, type TxWallet } from "@meshsdk/core";
 import { TournamentContract } from "cardano-tournament-protocol-off-chain";
 import type { BrowserWallet } from "@meshsdk/core";
 
+import { createBlockfrostProvider } from "@/lib/blockfrost";
+
 export const CLIENT_NETWORK = (process.env.NEXT_PUBLIC_CARDANO_NETWORK ??
   "preprod") as "preview" | "preprod" | "mainnet";
 
@@ -18,7 +20,12 @@ export function getBrowserProvider(): BlockfrostProvider {
       "Set NEXT_PUBLIC_BLOCKFROST_PROJECT_ID to a Blockfrost preprod project id so the wallet can read protocol parameters and UTxOs.",
     );
   }
-  if (!provider) provider = new BlockfrostProvider(key);
+  if (!provider) {
+    provider = createBlockfrostProvider(
+      key,
+      process.env.NEXT_PUBLIC_BLOCKFROST_ENDPOINT,
+    );
+  }
   return provider;
 }
 

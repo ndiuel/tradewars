@@ -181,6 +181,8 @@ Off-chain secret file (`off-chain/.env.local`):
 
 ```env
 BLOCKFROST_API_KEY=preprod...
+# Optional for Demeter/custom Blockfrost-compatible endpoints:
+BLOCKFROST_ENDPOINT=
 MNEMONIC=word word ...
 ```
 
@@ -189,7 +191,9 @@ Web client (`web/.env.local`):
 ```env
 NEXT_PUBLIC_CARDANO_NETWORK=preprod
 NEXT_PUBLIC_BLOCKFROST_PROJECT_ID=preprod...
+NEXT_PUBLIC_BLOCKFROST_ENDPOINT=
 BLOCKFROST_API_KEY=preprod...
+BLOCKFROST_ENDPOINT=
 COINGECKO_API_KEY=          # optional; the public endpoint works with limits
 ```
 

@@ -19,15 +19,14 @@ import { TournamentContract } from "./contract.js";
 const NETWORK_IDS = { preview: 0, preprod: 0, mainnet: 1 } as const;
 export type Network = keyof typeof NETWORK_IDS;
 
-// Demeter's Blockfrost-compatible API, authenticated by the key in the hostname.
-const demeterUrl = (network: Network, apiKey: string) =>
-  `https://${apiKey}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`;
-
+// Blockfrost-compatible endpoint support:
+// - standard Blockfrost: pass the project id only;
+// - Demeter/custom: pass BLOCKFROST_ENDPOINT and the project id header.
 export type ChainProvider = BlockfrostProvider | YaciProvider;
 
 export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
-  | { kind: "blockfrost"; url: string };
+  | { kind: "blockfrost"; url?: string; apiKey: string };
 
 export type TournamentEnv = {
   network: Network;
@@ -48,7 +47,7 @@ export type EnvResult =
  * `DEMETER_API_KEY` (or a `BLOCKFROST_API_KEY` mapped into it).
  */
 export function loadEnv(
-  envFiles = ["../.env", ".env.local", ".env"],
+  envFiles = [".env.local", ".env", "../.env"],
 ): EnvResult {
   for (const path of envFiles) {
     if (existsSync(path)) loadDotenv({ path, override: false });
@@ -59,6 +58,7 @@ export function loadEnv(
   const indexerUrl = (process.env.INDEXER_URL ?? "").trim();
   const blockfrostKey =
     (process.env.DEMETER_API_KEY ?? process.env.BLOCKFROST_API_KEY ?? "").trim();
+  const endpoint = (process.env.BLOCKFROST_ENDPOINT ?? "").trim();
 
   const missing: string[] = [];
   if (!(network in NETWORK_IDS))
@@ -73,7 +73,8 @@ export function loadEnv(
       missing.push("BLOCKFROST_API_KEY (or start a local devnet: INDEXER_URL)");
     provider = {
       kind: "blockfrost",
-      url: demeterUrl(network in NETWORK_IDS ? network : "preview", blockfrostKey),
+      url: endpoint || undefined,
+      apiKey: blockfrostKey,
     };
   }
 
@@ -98,7 +99,21 @@ export function createProvider(config: ProviderConfig): ChainProvider {
       ? new YaciProvider(config.url, config.adminUrl)
       : new YaciProvider(config.url);
   }
-  return new BlockfrostProvider(config.url);
+  const provider = config.url
+    ? new BlockfrostProvider(config.url)
+    : new BlockfrostProvider(config.apiKey);
+  if (config.url && config.apiKey) {
+    // Mesh's URL constructor does not add the Blockfrost `project_id` header.
+    // Demeter and custom Blockfrost-compatible endpoints still need it.
+    (
+      provider as unknown as {
+        _axiosInstance: {
+          defaults: { headers: { common: Record<string, string> } };
+        };
+      }
+    )._axiosInstance.defaults.headers.common.project_id = config.apiKey;
+  }
+  return provider;
 }
 
 /**

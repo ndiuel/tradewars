@@ -5,6 +5,7 @@ import {
   type TournamentState,
 } from "cardano-tournament-protocol-off-chain";
 
+import { createBlockfrostProvider } from "@/lib/blockfrost";
 import { db } from "@/lib/db";
 import { getTournamentPrices } from "@/lib/prices";
 import { computeLeaderboard } from "@/lib/portfolio";
@@ -291,7 +292,7 @@ export function getServerProvider(): BlockfrostProvider | null {
     process.env.BLOCKFROST_PROJECT_ID ??
     process.env.NEXT_PUBLIC_BLOCKFROST_PROJECT_ID;
   if (!key) return null;
-  return new BlockfrostProvider(key);
+  return createBlockfrostProvider(key, process.env.BLOCKFROST_ENDPOINT);
 }
 
 export async function syncTournament(id: string): Promise<TournamentSnapshot | null> {
