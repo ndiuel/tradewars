@@ -14,6 +14,7 @@ import {
 
 import { useWallet } from "@/components/providers";
 import { getBrowserContract } from "@/lib/client-chain";
+import { describeTxError } from "@/lib/tx-error";
 import { MIN_ENTRY_LOVELACE } from "@/lib/constants";
 import { computePayouts, type TournamentConfig } from "cardano-tournament-protocol-off-chain";
 import { formatAda, parseAdaInput } from "@/lib/utils";
@@ -241,7 +242,7 @@ export function CreateTournamentForm() {
       });
       router.push(`/tournaments/${created.scripts.policyId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create tournament");
+      setError(describeTxError(err) || "Could not create tournament");
     } finally {
       setBusy(false);
     }

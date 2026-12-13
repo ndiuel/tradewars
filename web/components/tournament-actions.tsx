@@ -15,6 +15,7 @@ import {
 
 import { useWallet } from "@/components/providers";
 import { getBrowserContract, explorerTxUrl } from "@/lib/client-chain";
+import { describeTxError } from "@/lib/tx-error";
 import { formatAda, parseAdaInput } from "@/lib/utils";
 import type { TournamentCard } from "@/lib/tournaments";
 
@@ -60,8 +61,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
       setMessage("Transaction submitted to the network.");
       router.refresh();
     } catch (err) {
-      const text = err instanceof Error ? err.message : "Transaction failed";
-      setError(text);
+      setError(describeTxError(err));
     } finally {
       setBusy(null);
     }
