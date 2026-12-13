@@ -57,7 +57,7 @@ function cacheResult(result: PriceResult): PriceResult {
 
 export async function fetchPrices(): Promise<PriceResult> {
   const cached = globalForPrices.tradewarsPrices;
-  if (cached && Date.now() - cached.at < 30_000) return cached.result;
+  if (cached && Date.now() - cached.at < 10_000) return cached.result;
 
   const ids = ASSETS.map((a) => a.coingeckoId).join(",");
   const url = `${coingeckoBase()}/simple/price?ids=${ids}&vs_currencies=usd&include_last_updated_at=true`;

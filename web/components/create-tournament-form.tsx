@@ -59,7 +59,7 @@ export function CreateTournamentForm() {
   const [initialBalance, setInitialBalance] = useState("10000");
   const [preset, setPreset] = useState<Preset>("top3");
   const [customShares, setCustomShares] = useState(["60", "25", "15"]);
-  const [platformFee, setPlatformFee] = useState("2");
+  const [platformFee, setPlatformFee] = useState("5");
   const [disputeMinutes, setDisputeMinutes] = useState("60");
   const [authorityPkh, setAuthorityPkh] = useState("");
   const [platformPkh, setPlatformPkh] = useState("");

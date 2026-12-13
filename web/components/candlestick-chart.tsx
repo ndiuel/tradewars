@@ -19,11 +19,14 @@ export function CandlestickChart({
   days = 1,
   height = 340,
   compact = false,
+  livePrice,
 }: {
   assetId: string;
   days?: number;
   height?: number;
   compact?: boolean;
+  /** Latest spot price in USD; wiggles the right edge between candle fetches. */
+  livePrice?: number;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -85,52 +88,71 @@ export function CandlestickChart({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    fetch(`/api/market/${assetId}/ohlc?days=${days}`, { cache: "no-store" })
-      .then(async (response) => {
-        const json = await response.json();
-        if (!response.ok) throw new Error(json.error ?? "Chart unavailable");
-        return json.candles as Candle[];
-      })
-      .then((data) => {
-        if (cancelled) return;
-        setCandles(data);
-        const series = seriesRef.current;
-        if (series && data.length > 0) {
-          const last = data[data.length - 1]!;
-          const precision = last.close < 0.01 ? 6 : last.close < 1 ? 4 : 2;
-          series.applyOptions({
-            priceFormat: {
-              type: "price",
-              precision,
-              minMove: 1 / 10 ** precision,
-            },
-          });
-          series.setData(
-            data.map((candle) => ({
-              time: candle.time as UTCTimestamp,
-              open: candle.open,
-              high: candle.high,
-              low: candle.low,
-              close: candle.close,
-            })),
-          );
-          chartRef.current?.timeScale().fitContent();
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Chart unavailable");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    let loaded = false;
+    const load = () => {
+      if (!loaded) setLoading(true);
+      setError(null);
+      fetch(`/api/market/${assetId}/ohlc?days=${days}`, { cache: "no-store" })
+        .then(async (response) => {
+          const json = await response.json();
+          if (!response.ok) throw new Error(json.error ?? "Chart unavailable");
+          return json.candles as Candle[];
+        })
+        .then((data) => {
+          if (cancelled) return;
+          loaded = true;
+          setCandles(data);
+          const series = seriesRef.current;
+          if (series && data.length > 0) {
+            const last = data[data.length - 1]!;
+            const precision = last.close < 0.01 ? 6 : last.close < 1 ? 4 : 2;
+            series.applyOptions({
+              priceFormat: {
+                type: "price",
+                precision,
+                minMove: 1 / 10 ** precision,
+              },
+            });
+            series.setData(
+              data.map((candle) => ({
+                time: candle.time as UTCTimestamp,
+                open: candle.open,
+                high: candle.high,
+                low: candle.low,
+                close: candle.close,
+              })),
+            );
+            chartRef.current?.timeScale().fitContent();
+          }
+        })
+        .catch((err) => {
+          if (!cancelled) setError(err instanceof Error ? err.message : "Chart unavailable");
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    };
+    load();
+    const timer = setInterval(load, 60_000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, [assetId, days]);
 
   const last = candles[candles.length - 1];
+
+  useEffect(() => {
+    const series = seriesRef.current;
+    if (!series || !livePrice || !Number.isFinite(livePrice) || !last) return;
+    series.update({
+      time: last.time as UTCTimestamp,
+      open: last.open,
+      high: Math.max(last.high, livePrice),
+      low: Math.min(last.low, livePrice),
+      close: livePrice,
+    });
+  }, [livePrice, last]);
   return (
     <div className="relative w-full" style={{ height }}>
       <div ref={containerRef} className="h-full w-full" />

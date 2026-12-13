@@ -45,7 +45,7 @@ function headers(): Record<string, string> {
 
 export async function fetchMarkets(): Promise<MarketResult> {
   const cached = globalForMarkets.tradewarsMarkets;
-  if (cached && Date.now() - cached.at < 60_000) return cached.result;
+  if (cached && Date.now() - cached.at < 20_000) return cached.result;
 
   const ids = ASSETS.map((asset) => asset.coingeckoId).join(",");
   try {
@@ -129,24 +129,15 @@ export async function fetchOhlc(
   const store = (globalForMarkets.tradewarsOhlc ??= {});
   const key = `${assetId}:${days}`;
   const cached = store[key];
-  if (cached && Date.now() - cached.at < 5 * 60_000) {
+  if (cached && Date.now() - cached.at < 60_000) {
     return { candles: cached.candles, cached: true };
   }
 
   try {
-    const response = await fetch(
-      `${coingeckoBase()}/coins/${asset.coingeckoId}/ohlc?vs_currency=usd&days=${days}`,
-      { headers: headers(), cache: "no-store", signal: AbortSignal.timeout(12_000) },
-    );
-    if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
-    const rows = (await response.json()) as [number, number, number, number, number][];
-    const candles = rows.map(([time, open, high, low, close]) => ({
-      time: Math.floor(time / 1000),
-      open,
-      high,
-      low,
-      close,
-    }));
+    const candles =
+      days === 1
+        ? await fetchIntradayCandles(asset.coingeckoId)
+        : await fetchDailyCandles(asset.coingeckoId, days);
     if (candles.length === 0) throw new Error("No OHLC data");
     store[key] = { at: Date.now(), candles };
     return { candles, cached: false };
@@ -154,4 +145,53 @@ export async function fetchOhlc(
     if (cached) return { candles: cached.candles, cached: true };
     throw error;
   }
+}
+
+/**
+ * CoinGecko's OHLC endpoint returns 30-minute buckets for 1 day, so a 1D chart
+ * looks frozen for half an hour. Build 5-minute candles from market_chart
+ * instead, which is the finest granularity the API exposes for a day.
+ */
+async function fetchIntradayCandles(coingeckoId: string): Promise<Candle[]> {
+  const response = await fetch(
+    `${coingeckoBase()}/coins/${coingeckoId}/market_chart?vs_currency=usd&days=1`,
+    { headers: headers(), cache: "no-store", signal: AbortSignal.timeout(12_000) },
+  );
+  if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
+  const json = (await response.json()) as { prices?: [number, number][] };
+  const points = json.prices ?? [];
+  const buckets = new Map<number, Candle>();
+  const bucketMs = 5 * 60_000;
+  for (const [ms, price] of points) {
+    if (typeof price !== "number" || !Number.isFinite(price)) continue;
+    const time = Math.floor(ms / bucketMs) * (bucketMs / 1000);
+    const candle = buckets.get(time);
+    if (!candle) {
+      buckets.set(time, { time, open: price, high: price, low: price, close: price });
+    } else {
+      candle.high = Math.max(candle.high, price);
+      candle.low = Math.min(candle.low, price);
+      candle.close = price;
+    }
+  }
+  return [...buckets.values()].sort((a, b) => a.time - b.time);
+}
+
+async function fetchDailyCandles(
+  coingeckoId: string,
+  days: OhlcDays,
+): Promise<Candle[]> {
+  const response = await fetch(
+    `${coingeckoBase()}/coins/${coingeckoId}/ohlc?vs_currency=usd&days=${days}`,
+    { headers: headers(), cache: "no-store", signal: AbortSignal.timeout(12_000) },
+  );
+  if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
+  const rows = (await response.json()) as [number, number, number, number, number][];
+  return rows.map(([time, open, high, low, close]) => ({
+    time: Math.floor(time / 1000),
+    open,
+    high,
+    low,
+    close,
+  }));
 }

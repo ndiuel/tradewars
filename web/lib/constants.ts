@@ -23,8 +23,8 @@ export const ASSET_BY_COINGECKO_ID = new Map(
   ASSETS.map((asset) => [asset.coingeckoId, asset]),
 );
 
-export const TRADE_FEE_BPS = 10; // 0.10%
-export const PRICE_FRESH_MS = 2 * 60_000;
+export const TRADE_FEE_BPS = 0; // virtual portfolios: no trading fee; revenue is the platform fee on the pool
+export const PRICE_FRESH_MS = 60_000;
 export const PRICE_MAX_STALE_MS = 10 * 60_000;
 
 export const MIN_ENTRY_LOVELACE = 2_000_000n;

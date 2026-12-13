@@ -69,6 +69,18 @@ A complete demo:
 8. After the dispute window, anyone settles: winners and the platform are paid,
    and the state is left on-chain as an audit record.
 
+### Economics
+
+Entry fees fund the prize pool. The platform fee is a configurable share of that
+pool (`platform_fee_bps`, capped at 10% by the validator); the app defaults to
+**5%**, which is exactly 5% of every entry when all entries are equal. It is only
+paid when the fee clears the ledger's 1 ADA minimum output — smaller pools waive
+it rather than create an unspendable dust output.
+
+Trading inside a tournament is scored on virtual cash. There is no trading fee:
+the portfolio is a ranking instrument, not a second revenue stream. The platform
+earns from the entry-fee share at settlement.
+
 ## Architecture
 
 ```mermaid

@@ -32,7 +32,8 @@
   },
   "dependencies": {
     "@meshsdk/core": "2.0.1",
-    "dotenv": "^16.4.0"
+    "dotenv": "^16.4.0",
+    "tradewars": "file:../web"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

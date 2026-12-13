@@ -98,7 +98,7 @@ export function TradingTerminal({
 
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, 30_000);
+    const timer = setInterval(refresh, 10_000);
     return () => clearInterval(timer);
   }, [refresh]);
 
@@ -302,7 +302,17 @@ export function TradingTerminal({
             </span>
           </div>
           <div className="mt-3">
-            <CandlestickChart assetId={assetId} days={1} height={300} compact />
+            <CandlestickChart
+              assetId={assetId}
+              days={1}
+              height={300}
+              compact
+              livePrice={
+                prices[assetId]?.priceCents
+                  ? prices[assetId]!.priceCents / 100
+                  : undefined
+              }
+            />
           </div>
         </div>
 
