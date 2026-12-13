@@ -31,7 +31,13 @@ type Action =
   | "refund"
   | "sync";
 
-export function TournamentActions({ tournament }: { tournament: TournamentCard }) {
+export function TournamentActions({
+  tournament,
+  participantPkhs = [],
+}: {
+  tournament: TournamentCard;
+  participantPkhs?: string[];
+}) {
   const router = useRouter();
   const { wallet, pkh, address, connect, available, ensureWallet } = useWallet();
   const [busy, setBusy] = useState<Action | null>(null);
@@ -43,6 +49,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
 
   const isOrganiser = pkh === tournament.organiser_pkh;
   const isAuthority = pkh === tournament.settlement_authority_pkh;
+  const hasJoined = Boolean(pkh && participantPkhs.includes(pkh));
   const now = Date.now();
   const entry = BigInt(tournament.entry_fee_lovelace);
 
@@ -280,7 +287,17 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
           </button>
         ) : null}
 
-        {tournament.status === "registration_open" ? (
+        {tournament.status === "registration_open" && hasJoined ? (
+          <div className="rounded-xl border border-lime-400/20 bg-lime-400/[0.05] p-4">
+            <p className="text-sm font-semibold text-white">You are in</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+              Your entry is registered on-chain. Trading opens when the
+              tournament starts.
+            </p>
+          </div>
+        ) : null}
+
+        {tournament.status === "registration_open" && !hasJoined ? (
           <>
             {confirmJoin ? (
               <div className="rounded-xl border border-lime-400/20 bg-lime-400/[0.05] p-4">

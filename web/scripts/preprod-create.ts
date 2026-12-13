@@ -16,16 +16,16 @@ async function main() {
   const context = await loadDemoContext();
   const organiser = await walletFor(context, "organiser");
   const now = Date.now();
-  const registrationDeadline = now + 5 * 60_000;
-  const startTime = now + 6 * 60_000;
-  const endTime = now + 9 * 60_000;
+  const registrationDeadline = now + 20 * 60_000;
+  const startTime = now + 21 * 60_000;
+  const endTime = now + 60 * 60_000;
 
   const config: TournamentConfig = {
     organiser: { type: "vkey", hash: organiser.pkh },
     settlementAuthority: { type: "vkey", hash: organiser.pkh },
     platformReceiver: { type: "vkey", hash: organiser.pkh },
-    name: "TradeWars Preprod Cup",
-    entryFee: 10_000_000n,
+    name: "TradeWars Trading Test",
+    entryFee: 5_000_000n,
     minParticipants: 3,
     maxParticipants: 10,
     registrationDeadline,

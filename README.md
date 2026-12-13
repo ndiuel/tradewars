@@ -14,6 +14,9 @@ structure is preserved and extended with the TradeWars web app.
 
 > AlwaysTrue Cardano Hackathon · preprod · contracts unaudited.
 
+**Judges:** [JUDGES.md](./JUDGES.md) has a verified 3-minute build-and-browse
+path and a 15-minute path that drives real Preprod transactions.
+
 ![TradeWars](web/public/tradewars-cover.svg)
 
 ## What is in this repository
@@ -175,7 +178,7 @@ just test        # Aiken tests + off-chain unit tests
 just test-integration   # requires Yaci DevKit / Docker
 ```
 
-The on-chain suite currently has **41 unit tests**, covering positive and
+The on-chain suite currently has **44 unit tests**, covering positive and
 negative cases for creation, registration, activation, ending, results,
 settlement, cancellation, refunds, sponsor receipts and payout math.
 

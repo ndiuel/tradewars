@@ -297,7 +297,10 @@ export default async function TournamentDetailPage({
         </div>
 
         <aside className="space-y-4">
-          <TournamentActions tournament={tournament} />
+          <TournamentActions
+            tournament={tournament}
+            participantPkhs={participants.map((participant) => participant.pkh)}
+          />
 
           <div className="panel p-5">
             <div className="flex items-center gap-2">
