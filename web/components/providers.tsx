@@ -22,6 +22,12 @@ type WalletContextValue = {
   error: string | null;
   connect: (id: string) => Promise<void>;
   disconnect: () => void;
+  /**
+   * The live wallet handle. A CIP-30 handle can die when the extension reloads
+   * or the dev server hot-reloads the module that wrapped it; this re-enables
+   * the wallet from its id when that happens.
+   */
+  ensureWallet: () => Promise<BrowserWallet>;
 };
 
 const WalletContext = createContext<WalletContextValue | null>(null);
@@ -56,30 +62,63 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const connect = useCallback(async (id: string) => {
-    setConnecting(true);
-    setError(null);
-    try {
-      const enabled = await BrowserWallet.enable(id);
-      const network = await enabled.getNetworkId();
-      if (network !== EXPECTED_NETWORK_ID) {
-        throw new Error(
-          `This wallet is not on ${NETWORK_LABEL}. Switch it to ${NETWORK_LABEL} and connect again.`,
-        );
-      }
-      const changeAddress = await enabled.getChangeAddress();
-      setWallet(enabled);
-      setWalletName(id);
-      setAddress(changeAddress);
-      setPkh(resolvePaymentKeyHash(changeAddress));
-      setNetworkId(network);
-      window.localStorage.setItem("tradewars.wallet", id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not connect wallet");
-    } finally {
-      setConnecting(false);
+  const enable = useCallback(async (id: string): Promise<BrowserWallet> => {
+    const enabled = await BrowserWallet.enable(id);
+    const network = await enabled.getNetworkId();
+    if (network !== EXPECTED_NETWORK_ID) {
+      throw new Error(
+        `This wallet is not on ${NETWORK_LABEL}. Switch it to ${NETWORK_LABEL} and connect again.`,
+      );
     }
+    const changeAddress = await enabled.getChangeAddress();
+    setWallet(enabled);
+    setWalletName(id);
+    setAddress(changeAddress);
+    setPkh(resolvePaymentKeyHash(changeAddress));
+    setNetworkId(network);
+    window.localStorage.setItem("tradewars.wallet", id);
+    return enabled;
   }, []);
+
+  const connect = useCallback(
+    async (id: string) => {
+      setConnecting(true);
+      setError(null);
+      try {
+        await enable(id);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not connect wallet");
+      } finally {
+        setConnecting(false);
+      }
+    },
+    [enable],
+  );
+
+  const ensureWallet = useCallback(async (): Promise<BrowserWallet> => {
+    const id = walletName ?? window.localStorage.getItem("tradewars.wallet");
+    if (!id) throw new Error("Connect a CIP-30 wallet first.");
+    if (wallet) {
+      try {
+        // Cheap liveness check: a shutdown channel throws here.
+        await wallet.getChangeAddress();
+        return wallet;
+      } catch {
+        // Stale handle (extension or hot-reload); re-enable below.
+      }
+    }
+    return enable(id);
+  }, [wallet, walletName, enable]);
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem("tradewars.wallet");
+    if (!stored) return;
+    const cardano = (window as unknown as { cardano?: Record<string, any> }).cardano;
+    if (!cardano?.[stored]) return;
+    enable(stored).catch(() => {
+      // Extension not ready or wrong network; the user can connect manually.
+    });
+  }, [enable]);
 
   const disconnect = useCallback(() => {
     setWallet(null);
@@ -102,6 +141,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       error,
       connect,
       disconnect,
+      ensureWallet,
     }),
     [
       wallet,
@@ -114,6 +154,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       error,
       connect,
       disconnect,
+      ensureWallet,
     ],
   );
 

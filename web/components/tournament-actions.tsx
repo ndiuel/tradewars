@@ -32,7 +32,7 @@ type Action =
 
 export function TournamentActions({ tournament }: { tournament: TournamentCard }) {
   const router = useRouter();
-  const { wallet, pkh, address, connect, available } = useWallet();
+  const { wallet, pkh, address, connect, available, ensureWallet } = useWallet();
   const [busy, setBusy] = useState<Action | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,13 +67,12 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
     }
   }
 
-  function contract() {
-    if (!wallet) throw new Error("Connect a wallet first");
-    return getBrowserContract(wallet);
+  async function contract() {
+    return getBrowserContract(await ensureWallet());
   }
 
   async function scriptsFor() {
-    const instance = contract();
+    const instance = await contract();
     return instance.getScripts({
       txHash: tournament.seed_tx_hash,
       outputIndex: tournament.seed_output_index,
@@ -95,7 +94,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
 
   const join = () =>
     withWallet("join", async () => {
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const state = await instance.fetchState(scripts);
       const built = await instance.register(scripts, state, pkh!);
@@ -108,7 +107,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
 
   const open = () =>
     withWallet("open", async () => {
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const state = await instance.fetchState(scripts);
       const built = await instance.open(scripts, state);
@@ -121,7 +120,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
   const sponsor = () =>
     withWallet("sponsor", async () => {
       const amount = parseAdaInput(sponsorAmount);
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const state = await instance.fetchState(scripts);
       const built = await instance.sponsor(scripts, state, pkh!, amount);
@@ -133,7 +132,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
 
   const activate = () =>
     withWallet("activate", async () => {
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const state = await instance.fetchState(scripts);
       const built = await instance.activate(scripts, state);
@@ -145,7 +144,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
 
   const end = () =>
     withWallet("end", async () => {
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const state = await instance.fetchState(scripts);
       const built = await instance.end(scripts, state);
@@ -168,7 +167,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
           amount: BigInt(winner.amount),
         }),
       );
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const state = await instance.fetchState(scripts);
       const built = await instance.submitResults(
@@ -185,7 +184,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
 
   const settle = () =>
     withWallet("settle", async () => {
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const snapshot = await instance.snapshot(scripts);
       const built = await instance.settle(snapshot);
@@ -197,7 +196,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
 
   const cancel = () =>
     withWallet("cancel", async () => {
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const state = await instance.fetchState(scripts);
       const built = await instance.cancel(scripts, state);
@@ -209,7 +208,7 @@ export function TournamentActions({ tournament }: { tournament: TournamentCard }
 
   const refund = () =>
     withWallet("refund", async () => {
-      const instance = contract();
+      const instance = await contract();
       const scripts = await scriptsFor();
       const snapshot = await instance.snapshot(scripts);
       const deposit = snapshot.deposits.find(

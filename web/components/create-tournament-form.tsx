@@ -28,7 +28,7 @@ function toDatetimeLocal(timestamp: number): string {
 
 export function CreateTournamentForm() {
   const router = useRouter();
-  const { wallet, pkh, address, connect, available } = useWallet();
+  const { wallet, pkh, address, connect, available, ensureWallet } = useWallet();
   const [step, setStep] = useState<"form" | "review">("form");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -145,7 +145,7 @@ export function CreateTournamentForm() {
     setError(null);
     setTxHash(null);
     try {
-      const instance = getBrowserContract(wallet);
+      const instance = getBrowserContract(await ensureWallet());
       const seed = await instance.pickSeedUtxo();
       const config: TournamentConfig = {
         organiser: { type: "vkey", hash: pkh },

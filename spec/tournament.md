@@ -137,7 +137,7 @@ Spending:
 | `SponsorContribution { sponsor, amount, sponsor_out_ix, state_out_ix }` | state | Add a sponsor contribution. |
 | `Activate { state_out_ix }` | state | `RegistrationOpen -> Active` after `start_time`. |
 | `End { state_out_ix }` | state | `Active`/`RegistrationOpen -> Ended` after `end_time`. |
-| `SubmitResults { winners, results_hash, state_out_ix }` | state | `Ended -> ResultsSubmitted`, or correct during the dispute window. |
+| `SubmitResults { winners, results_hash, dispute_until, state_out_ix }` | state | `Ended -> ResultsSubmitted`, or correct during the dispute window. On the first submission `dispute_until` is at least `time + dispute_window` and at most one hour beyond that; a correction must keep the existing deadline. |
 | `Settle { payout_out_ixs, platform_out_ix, state_out_ix }` | state, deposits, sponsors | `ResultsSubmitted -> Settled`; pays winners and platform once. |
 | `Cancel { state_out_ix }` | state | `-> Cancelled` under the rules in §5. |
 | `Refund { refund_out_ix }` | deposit | Return one entry fee after cancellation. |
