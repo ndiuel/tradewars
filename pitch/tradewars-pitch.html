@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TradeWars — Pitch</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #101827; background: #fff; }
+  .page { width: 210mm; height: 297mm; padding: 17mm 18mm; page-break-after: always; position: relative; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  .kicker { font-size: 9pt; letter-spacing: .18em; text-transform: uppercase; color: #6b7a00; font-weight: 700; }
+  h1 { font-size: 34pt; line-height: 1.02; margin: 6mm 0 4mm; letter-spacing: -.02em; }
+  h2 { font-size: 20pt; margin: 0 0 3mm; letter-spacing: -.01em; }
+  h3 { font-size: 11pt; margin: 0 0 1.5mm; }
+  p { font-size: 10.5pt; line-height: 1.5; margin: 0 0 3mm; }
+  .muted { color: #5b6472; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; }
+  .cover { background: #0b1220; color: #f2f5f0; padding: 24mm 20mm; }
+  .cover .kicker { color: #c2f23c; }
+  .cover h1 { font-size: 46pt; margin-top: 18mm; }
+  .cover p { color: #c8d0dc; font-size: 12pt; max-width: 150mm; }
+  .cover .foot { position: absolute; left: 20mm; right: 20mm; bottom: 20mm; display: flex; justify-content: space-between; font-size: 9pt; color: #93a0b4; }
+  .rule { height: 1.2mm; width: 24mm; background: #c2f23c; margin: 6mm 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .card { border: 1px solid #dde3dd; border-radius: 3mm; padding: 5mm; }
+  .card h3 { color: #384400; }
+  .big { font-size: 26pt; font-weight: 800; letter-spacing: -.02em; }
+  ol, ul { margin: 0 0 3mm 5mm; padding: 0; }
+  li { font-size: 10.5pt; line-height: 1.5; margin-bottom: 1.6mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; }
+  th, td { text-align: left; font-size: 9pt; padding: 2.2mm 2mm; border-bottom: 1px solid #e3e8e3; vertical-align: top; }
+  th { color: #6b7a00; text-transform: uppercase; letter-spacing: .08em; font-size: 7.5pt; }
+  td.mono { font-size: 8pt; }
+  .tag { display: inline-block; border: 1px solid #c9d6c9; border-radius: 999px; padding: 1mm 3mm; font-size: 8pt; margin: 0 1mm 1mm 0; }
+  .foot { position: absolute; left: 18mm; right: 18mm; bottom: 10mm; display: flex; justify-content: space-between; font-size: 8pt; color: #8a93a1; border-top: 1px solid #e6ebe6; padding-top: 2mm; }
+  .num { color: #c2f23c; background: #0b1220; border-radius: 2mm; padding: 0.6mm 2mm; font-weight: 700; font-size: 8.5pt; margin-right: 2mm; }
+  .life { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 6mm; }
+  .life div { font-size: 10pt; line-height: 1.45; }
+  .callout { background: #f4f8ec; border-left: 1.2mm solid #7ba900; padding: 4mm 5mm; font-size: 10pt; }
+  .small { font-size: 9pt; }
+  .links a { color: #384400; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="kicker">AlwaysTrue Cardano Hackathon · Preprod</div>
+  <h1>TradeWars</h1>
+  <p>Permissionless virtual-trading tournaments on Cardano. Entry fees are locked in an Aiken script; the prize pool settles on-chain to the top traders after a dispute window.</p>
+  <div class="rule"></div>
+  <p class="small">Track: DeFi / consumer dApp · github.com/ndiuel/tradewars</p>
+  <div class="foot">
+    <span>Contracts unaudited · Preprod only</span>
+    <span>December 2026</span>
+  </div>
+</section>
+
+<section class="page">
+  <div class="kicker">The problem</div>
+  <h2>Trading competitions run on trust, not proof.</h2>
+  <p>Anyone can announce a trading contest. Almost none can show you the money is safe, that the rules were fixed before the first trade, or that the winner was actually paid.</p>
+  <div class="grid">
+    <div class="card"><h3>Custody risk</h3><p class="small muted">Entries sit in an operator's wallet or a spreadsheet until payout day.</p></div>
+    <div class="card"><h3>Rules after the fact</h3><p class="small muted">Payout splits, deadlines and dispute windows can change once money is in.</p></div>
+    <div class="card"><h3>Unverifiable results</h3><p class="small muted">Rankings are a screenshot. There is no on-chain record of who won or why.</p></div>
+    <div class="card"><h3>Organiser overhead</h3><p class="small muted">Every contest needs custom escrow, reconciliation and manual payouts.</p></div>
+  </div>
+  <div class="callout" style="margin-top:6mm">Cardano's UTxO model fits this naturally: one deposit UTxO per player, one state UTxO for the rules, and a single settlement transaction. The script hash becomes the tournament's identity.</div>
+  <div class="foot"><span>TradeWars</span><span>2 / 8</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">The solution</div>
+  <h2>One tournament, one script, one settlement.</h2>
+  <p>Every tournament is a fresh instance of the same parameterised Aiken validator. Its script hash is simultaneously the state-NFT policy id, the tournament id and the escrow address.</p>
+  <div class="life">
+    <div><span class="num">1</span><strong>Create.</strong> Mint a one-shot state NFT tied to a seed UTxO. Rules (fee, times, split, dispute window) are fixed in the datum.</div>
+    <div><span class="num">2</span><strong>Open.</strong> The organiser opens registration before the deadline.</div>
+    <div><span class="num">3</span><strong>Join.</strong> Each player pays the entry into its own deposit UTxO and receives a participation receipt.</div>
+    <div><span class="num">4</span><strong>Activate.</strong> At start time, trading opens; portfolios are scored against live CoinGecko prices.</div>
+    <div><span class="num">5</span><strong>End.</strong> After the end time the state moves to Ended and prices are frozen.</div>
+    <div><span class="num">6</span><strong>Results.</strong> The settlement authority submits winners, amounts and a 32-byte results hash.</div>
+    <div><span class="num">7</span><strong>Dispute window.</strong> Results can be corrected while the window is open; settlement is locked until it closes.</div>
+    <div><span class="num">8</span><strong>Settle.</strong> One all-or-nothing transaction pays winners and the platform, then leaves the state on-chain as an audit record.</div>
+  </div>
+  <div class="callout" style="margin-top:6mm">The contract enforces the winner set, the payout math and the timing. It does not trust the organiser to move funds outside those rules.</div>
+  <div class="foot"><span>TradeWars</span><span>3 / 8</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Architecture</div>
+  <h2>Blueprint in the middle, components on the edges.</h2>
+  <div class="grid">
+    <div class="card"><h3>On-chain · Aiken 1.1.24</h3><p class="small muted">A parameterised Plutus V3 validator handles the mint and spend paths for state, deposits and sponsors. Authorization is delegated to <span class="mono">contracts_library/authorization</span>, so organiser, authority and platform can each be a key or a script.</p></div>
+    <div class="card"><h3>Off-chain · MeshJS 2.0.1</h3><p class="small muted">Typed builders for every transition, datum codecs, payout math, and a provider layer that supports standard Blockfrost as well as custom (Demeter) endpoints. Unit-tested against the blueprint.</p></div>
+    <div class="card"><h3>Web app · Next.js 15</h3><p class="small muted">CIP-30 wallet connect, create/join/trade/settle actions signed by the user, SQLite index for metadata and portfolios, live CoinGecko markets and charts.</p></div>
+    <div class="card"><h3>Blueprint seam</h3><p class="small muted">The on-chain build writes a CIP-57 blueprint; consumers read it and never touch validator source. The web app imports the built off-chain package.</p></div>
+  </div>
+  <table style="margin-top:5mm">
+    <tr><th>Accounted UTxO</th><th>Holds</th><th>Spent by</th></tr>
+    <tr><td>State</td><td>Rules, status, participants, results</td><td>Each transition; one state output continues</td></tr>
+    <tr><td>Deposit (one per player)</td><td>Entry fee + participation receipt token</td><td>Settlement payout or refund</td></tr>
+    <tr><td>Sponsor</td><td>Contribution + sponsor receipt token</td><td>Settlement or refund</td></tr>
+  </table>
+  <div class="foot"><span>TradeWars</span><span>4 / 8</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Proof · Preprod</div>
+  <h2>A tournament that actually settled.</h2>
+  <p>Three funded wallets, a 30 tADA pool, live prices, and a payout transaction. Every hash below is a real Preprod transaction.</p>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Tournament / policy id</td><td class="mono">d3e2b1c746f141d73901ce796bed7e660dd8c548b07c33993de47ffa</td></tr>
+    <tr><td>Script address</td><td class="mono">addr_test1wrf79vw8gmc5r4eeq888j6ld0enqmkx9fzc8cvue8hj8l7s7z3rff</td></tr>
+    <tr><td>Create</td><td class="mono">45884f354866d22c35732df096f1262b68f7a0007ff0fa4c0e18b37b5aa3208a</td></tr>
+    <tr><td>Open</td><td class="mono">9810534541c0740d8923ed0297c245eff0cfc8477a612ffec710c06d0d1664d5</td></tr>
+    <tr><td>Three joins</td><td class="mono">25d2a233… / 033957d8… / f8459636…</td></tr>
+    <tr><td>Activate</td><td class="mono">23da54ac890ca08f2aa8580479eff22444cd8584747d2b3fc279c19e7d8c5ba2</td></tr>
+    <tr><td>End</td><td class="mono">be264fc63ee56effdfde7601064c372e399e4883f14fadf7a066ea44106ceb90</td></tr>
+    <tr><td>Submit results</td><td class="mono">a064b2d90ee322a5f7e241e8cdad101ce04541c1bba8d9bb3847240101773ba0</td></tr>
+    <tr><td>Settle</td><td class="mono">cc76a800adbd6b78d23c405d0ba1963d1a9e48da2ba3381ee326b882b454f909</td></tr>
+  </table>
+  <p class="small muted">Result: 18 / 7.5 / 4.5 tADA to the top three traders. The 2% platform fee was below the ledger's 1 ADA minimum output and was waived by the protocol. All hashes resolve on preprod.cardanoscan.io.</p>
+  <div class="foot"><span>TradeWars</span><span>5 / 8</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Economics</div>
+  <h2>The entry fee is the business model.</h2>
+  <p>Entry fees fund the prize pool. The protocol takes a configurable share of that pool at settlement, capped at 10% by the validator; the app defaults to 5%, which is exactly 5% of every entry when all entries are equal.</p>
+  <div class="grid">
+    <div class="card"><h3>No trading fees</h3><p class="small muted">Portfolios are virtual and scored by percentage return. Charging a trading fee would distort the ranking and add no revenue worth having.</p></div>
+    <div class="card"><h3>One honest constraint</h3><p class="small muted">The fee is paid only when it clears the 1 ADA minimum output. Tiny pools waive it instead of creating unspendable dust — visible in the Preprod run above.</p></div>
+  </div>
+  <h2 style="font-size:14pt;margin-top:7mm">What the app already does</h2>
+  <ul>
+    <li>Live markets and 1D/7D/30D/90D/1Y charts on CoinGecko, with spot refreshing every 10s.</li>
+    <li>Wallet-signed create, join, activate, end, submit and settle actions.</li>
+    <li>Portfolios, leaderboards, trader profiles, follows, comments and invite links.</li>
+    <li>Chain sync and a local index, so the UI renders without hammering the node.</li>
+  </ul>
+  <div class="foot"><span>TradeWars</span><span>6 / 8</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Built with</div>
+  <h2>Cardano-native, scaffold-first.</h2>
+  <div class="grid">
+    <div class="card"><h3>cardano-init</h3><p class="small muted">The project starts from the generated component structure: on-chain, off-chain, web and devnet, a shared blueprint and a single <span class="mono">.env</span> seam. The generator is preserved, not replaced.</p></div>
+    <div class="card"><h3>ContractsLibrary</h3><p class="small muted"><span class="mono">authorization.is_authorized</span> backs every privileged action. Roles are credentials: a key signature, or a script invoked withdraw-0. The Aiken suite tests both, including negative cases.</p></div>
+    <div class="card"><h3>Aiken + MeshJS</h3><p class="small muted">44 validator checks and builder unit tests. The blueprint is the only contract between the layers.</p></div>
+    <div class="card"><h3>Preprod, for real</h3><p class="small muted">A full lifecycle and a settled pool, driven by scripts and by the browser wallet path.</p></div>
+  </div>
+  <div class="tag">Aiken 1.1.24</div><div class="tag">Plutus V3</div><div class="tag">MeshJS 2.0.1</div><div class="tag">Next.js 15</div><div class="tag">SQLite</div><div class="tag">Blockfrost</div><div class="tag">CoinGecko</div>
+  <div class="foot"><span>TradeWars</span><span>7 / 8</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Limits &amp; next</div>
+  <h2>What is honest today, and what comes next.</h2>
+  <table>
+    <tr><th>Today</th><th>Next</th></tr>
+    <tr><td>Contracts unaudited; Preprod only.</td><td>External audit and a mainnet pilot with capped entries.</td></tr>
+    <tr><td>Rankings are computed off-chain and attested by the settlement authority; the hash makes them checkable.</td><td>Committee or oracle attestations, with an on-chain challenge path.</td></tr>
+    <tr><td>Market data is CoinGecko REST (5-minute history, ~10s spot).</td><td>A display-only exchange/Pyth tick feed while scoring stays on frozen snapshots.</td></tr>
+    <tr><td>Platform fee is collected at settlement when it clears the minimum output.</td><td>A per-entry fee accumulator so small pools still pay the platform.</td></tr>
+    <tr><td>SQLite index; a redeploy resets demo data.</td><td>Postgres and a hosted indexer.</td></tr>
+  </table>
+  <div class="callout">The core claim is already true on-chain: entry money is escrowed by rules fixed at creation, and a settled transaction paid the winners. That is the part a judge can verify without trusting us.</div>
+  <h2 style="font-size:13pt;margin-top:7mm">Links</h2>
+  <p class="small links">
+    Repository: <strong>github.com/ndiuel/tradewars</strong><br />
+    Judge path: <strong>JUDGES.md</strong> (3-minute browse, 15-minute real-transaction flow)<br />
+    Protocol spec: <strong>spec/tournament.md</strong> · Security notes: <strong>SECURITY.md</strong>
+  </p>
+  <div class="foot"><span>TradeWars</span><span>8 / 8</span></div>
+</section>
+
+</body>
+</html>
