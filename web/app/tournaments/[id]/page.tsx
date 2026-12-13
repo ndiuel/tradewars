@@ -226,8 +226,8 @@ export default async function TournamentDetailPage({
                 <span className="text-white">
                   ${(tournament.initial_balance_cents / 100).toLocaleString()}
                 </span>{" "}
-                of virtual USD. Trades execute at CoinGecko spot prices with a
-                0.10% simulated fee.
+                of virtual USD. Trades execute at CoinGecko spot prices with no
+                trading fee.
               </p>
               <p>
                 At the end time the leaderboard is frozen with a price snapshot.
