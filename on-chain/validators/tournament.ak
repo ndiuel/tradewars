@@ -1128,6 +1128,8 @@ const state_ref =
   }
 const results_hash =
   #"1111111111111111111111111111111111111111111111111111111111111111"
+const authority_script_hash =
+  #"07070707070707070707070707070707070707070707070707070707"
 
 fn test_config() -> Config {
   Config {
@@ -1598,6 +1600,77 @@ test submit_fails_unauthorized_signer() fail {
   let state = state_with(3, Ended)
   let winners = [Winner { participant: alice_pkh, amount: 294_000_000 }]
   let tx = submit_tx(state, winners, [outsider_pkh])
+  spend_state(
+    test_policy_id,
+    state,
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
+    state_ref,
+    tx,
+  )
+}
+
+test submit_accepts_script_credential_authority() {
+  // The settlement authority is a script, not a key: authorization comes from
+  // the withdraw-0 convention (ContractsLibrary `is_authorized`), not a
+  // signature. This is the pluggable-authorization path the protocol promises.
+  let state =
+    StateDatum {
+      ..state_with(3, Ended),
+      config: Config {
+        ..test_config(),
+        settlement_authority: Script(authority_script_hash),
+      },
+    }
+  let winners = [Winner { participant: alice_pkh, amount: 294_000_000 }]
+  let tx =
+    Transaction {
+      ..submit_tx(state, winners, []),
+      withdrawals: [Pair(Script(authority_script_hash), 0)],
+    }
+  spend_state(
+    test_policy_id,
+    state,
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
+    state_ref,
+    tx,
+  )
+}
+
+test submit_rejects_script_authority_without_withdrawal() fail {
+  let state =
+    StateDatum {
+      ..state_with(3, Ended),
+      config: Config {
+        ..test_config(),
+        settlement_authority: Script(authority_script_hash),
+      },
+    }
+  let winners = [Winner { participant: alice_pkh, amount: 294_000_000 }]
+  let tx = submit_tx(state, winners, [])
+  spend_state(
+    test_policy_id,
+    state,
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
+    state_ref,
+    tx,
+  )
+}
+
+test submit_rejects_withdrawal_for_another_script() fail {
+  let state =
+    StateDatum {
+      ..state_with(3, Ended),
+      config: Config {
+        ..test_config(),
+        settlement_authority: Script(authority_script_hash),
+      },
+    }
+  let winners = [Winner { participant: alice_pkh, amount: 294_000_000 }]
+  let tx =
+    Transaction {
+      ..submit_tx(state, winners, []),
+      withdrawals: [Pair(Script(test_policy_id), 0)],
+    }
   spend_state(
     test_policy_id,
     state,

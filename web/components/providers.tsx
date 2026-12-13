@@ -26,6 +26,10 @@ type WalletContextValue = {
 
 const WalletContext = createContext<WalletContextValue | null>(null);
 
+const TARGET_NETWORK = process.env.NEXT_PUBLIC_CARDANO_NETWORK ?? "preprod";
+const NETWORK_LABEL = TARGET_NETWORK === "mainnet" ? "mainnet" : TARGET_NETWORK;
+const EXPECTED_NETWORK_ID = TARGET_NETWORK === "mainnet" ? 1 : 0;
+
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [wallet, setWallet] = useState<BrowserWallet | null>(null);
   const [walletName, setWalletName] = useState<string | null>(null);
@@ -57,8 +61,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       const enabled = await BrowserWallet.enable(id);
-      const changeAddress = await enabled.getChangeAddress();
       const network = await enabled.getNetworkId();
+      if (network !== EXPECTED_NETWORK_ID) {
+        throw new Error(
+          `This wallet is not on ${NETWORK_LABEL}. Switch it to ${NETWORK_LABEL} and connect again.`,
+        );
+      }
+      const changeAddress = await enabled.getChangeAddress();
       setWallet(enabled);
       setWalletName(id);
       setAddress(changeAddress);

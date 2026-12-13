@@ -150,6 +150,11 @@ tournament-specific state machine and receipt accounting are custom validators.
 The Cardano Foundation escrow and payment-splitter examples informed the payout
 patterns but are not reused as-is.
 
+The Aiken suite exercises both credential kinds, not just code paths: with the
+settlement authority set to a script, results submission succeeds only when the
+transaction carries a withdraw-0 for that script, and two negative tests reject a
+missing withdrawal and a withdrawal for a different script.
+
 ## Quick start
 
 ### 1. Toolchain
