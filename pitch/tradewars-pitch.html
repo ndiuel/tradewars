@@ -57,6 +57,20 @@
 </section>
 
 <section class="page">
+  <div class="kicker">What it is</div>
+  <h2>Trading competitions where the prize is already in escrow.</h2>
+  <p>TradeWars lets anyone run a trading contest on Cardano. Players pay an ADA entry into a script, trade a virtual portfolio against real market prices, and the best return wins the pool. The rules — fee, dates, split, dispute window — are fixed in the script before the first entry, and the payout is a single on-chain transaction.</p>
+  <div class="grid">
+    <div class="card"><h3>For players</h3><p class="small muted">Compete with real stakes and zero trading capital at risk. Your entry is refundable if the tournament is cancelled or fails its minimum.</p></div>
+    <div class="card"><h3>For organisers</h3><p class="small muted">Launch a contest in minutes. No custom escrow, no reconciliation spreadsheet, no manual payouts.</p></div>
+    <div class="card"><h3>For asset teams</h3><p class="small muted">Put a real token or NFT on the line alongside the ADA pool and let the best trader earn it — a distribution channel, not an airdrop.</p></div>
+    <div class="card"><h3>For everyone watching</h3><p class="small muted">Leaderboards, profiles and a settled transaction anyone can verify. No screenshots required.</p></div>
+  </div>
+  <div class="callout" style="margin-top:6mm"><strong>The appeal:</strong> the trust problem is solved by the escrow, not by a promise. The game is simple to play, the rules are immutable, and the payout is public.</div>
+  <div class="foot"><span>TradeWars</span><span>2 / 9</span></div>
+</section>
+
+<section class="page">
   <div class="kicker">The problem</div>
   <h2>Trading competitions run on trust, not proof.</h2>
   <p>Anyone can announce a trading contest. Almost none can show you the money is safe, that the rules were fixed before the first trade, or that the winner was actually paid.</p>
@@ -67,7 +81,7 @@
     <div class="card"><h3>Organiser overhead</h3><p class="small muted">Every contest needs custom escrow, reconciliation and manual payouts.</p></div>
   </div>
   <div class="callout" style="margin-top:6mm">Cardano's UTxO model fits this naturally: one deposit UTxO per player, one state UTxO for the rules, and a single settlement transaction. The script hash becomes the tournament's identity.</div>
-  <div class="foot"><span>TradeWars</span><span>2 / 8</span></div>
+  <div class="foot"><span>TradeWars</span><span>3 / 9</span></div>
 </section>
 
 <section class="page">
@@ -85,7 +99,7 @@
     <div><span class="num">8</span><strong>Settle.</strong> One all-or-nothing transaction pays winners and the platform, then leaves the state on-chain as an audit record.</div>
   </div>
   <div class="callout" style="margin-top:6mm">The contract enforces the winner set, the payout math and the timing. It does not trust the organiser to move funds outside those rules.</div>
-  <div class="foot"><span>TradeWars</span><span>3 / 8</span></div>
+  <div class="foot"><span>TradeWars</span><span>4 / 9</span></div>
 </section>
 
 <section class="page">
@@ -103,7 +117,7 @@
     <tr><td>Deposit (one per player)</td><td>Entry fee + participation receipt token</td><td>Settlement payout or refund</td></tr>
     <tr><td>Sponsor</td><td>Contribution + sponsor receipt token</td><td>Settlement or refund</td></tr>
   </table>
-  <div class="foot"><span>TradeWars</span><span>4 / 8</span></div>
+  <div class="foot"><span>TradeWars</span><span>5 / 9</span></div>
 </section>
 
 <section class="page">
@@ -123,7 +137,7 @@
     <tr><td>Settle</td><td class="mono">cc76a800adbd6b78d23c405d0ba1963d1a9e48da2ba3381ee326b882b454f909</td></tr>
   </table>
   <p class="small muted">Result: 18 / 7.5 / 4.5 tADA to the top three traders. The 2% platform fee was below the ledger's 1 ADA minimum output and was waived by the protocol. All hashes resolve on preprod.cardanoscan.io.</p>
-  <div class="foot"><span>TradeWars</span><span>5 / 8</span></div>
+  <div class="foot"><span>TradeWars</span><span>6 / 9</span></div>
 </section>
 
 <section class="page">
@@ -141,7 +155,7 @@
     <li>Portfolios, leaderboards, trader profiles, follows, comments and invite links.</li>
     <li>Chain sync and a local index, so the UI renders without hammering the node.</li>
   </ul>
-  <div class="foot"><span>TradeWars</span><span>6 / 8</span></div>
+  <div class="foot"><span>TradeWars</span><span>7 / 9</span></div>
 </section>
 
 <section class="page">
@@ -154,7 +168,7 @@
     <div class="card"><h3>Preprod, for real</h3><p class="small muted">A full lifecycle and a settled pool, driven by scripts and by the browser wallet path.</p></div>
   </div>
   <div class="tag">Aiken 1.1.24</div><div class="tag">Plutus V3</div><div class="tag">MeshJS 2.0.1</div><div class="tag">Next.js 15</div><div class="tag">SQLite</div><div class="tag">Blockfrost</div><div class="tag">CoinGecko</div>
-  <div class="foot"><span>TradeWars</span><span>7 / 8</span></div>
+  <div class="foot"><span>TradeWars</span><span>8 / 9</span></div>
 </section>
 
 <section class="page">
@@ -162,11 +176,12 @@
   <h2>What is honest today, and what comes next.</h2>
   <table>
     <tr><th>Today</th><th>Next</th></tr>
+    <tr><td>ADA-only prizes; the pool is cash.</td><td><strong>Asset Challenge:</strong> the organiser may escrow a native token or NFT at creation, alongside the ADA pool. Rank 1 receives the asset; the ADA pool still pays the top three.</td></tr>
+    <tr><td>Long-only virtual portfolios.</td><td><strong>Short selling:</strong> virtual shorts with cash collateral, no leverage at first, plus a ranking rule that treats shorts fairly.</td></tr>
     <tr><td>Contracts unaudited; Preprod only.</td><td>External audit and a mainnet pilot with capped entries.</td></tr>
     <tr><td>Rankings are computed off-chain and attested by the settlement authority; the hash makes them checkable.</td><td>Committee or oracle attestations, with an on-chain challenge path.</td></tr>
     <tr><td>Market data is CoinGecko REST (5-minute history, ~10s spot).</td><td>A display-only exchange/Pyth tick feed while scoring stays on frozen snapshots.</td></tr>
     <tr><td>Platform fee is collected at settlement when it clears the minimum output.</td><td>A per-entry fee accumulator so small pools still pay the platform.</td></tr>
-    <tr><td>SQLite index; a redeploy resets demo data.</td><td>Postgres and a hosted indexer.</td></tr>
   </table>
   <div class="callout">The core claim is already true on-chain: entry money is escrowed by rules fixed at creation, and a settled transaction paid the winners. That is the part a judge can verify without trusting us.</div>
   <h2 style="font-size:13pt;margin-top:7mm">Links</h2>
@@ -175,7 +190,7 @@
     Judge path: <strong>JUDGES.md</strong> (3-minute browse, 15-minute real-transaction flow)<br />
     Protocol spec: <strong>spec/tournament.md</strong> · Security notes: <strong>SECURITY.md</strong>
   </p>
-  <div class="foot"><span>TradeWars</span><span>8 / 8</span></div>
+  <div class="foot"><span>TradeWars</span><span>9 / 9</span></div>
 </section>
 
 </body>
