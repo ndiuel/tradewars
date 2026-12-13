@@ -14,7 +14,8 @@
     "preprod:join": "tsx scripts/preprod-join.ts",
     "preprod:trade": "tsx scripts/preprod-trade.ts",
     "preprod:settle": "tsx scripts/preprod-settle.ts",
-    "preprod:clean": "tsx scripts/clean-demo.ts"
+    "preprod:clean": "tsx scripts/clean-demo.ts",
+    "preprod:fund": "tsx scripts/preprod-fund.ts"
   },
   "dependencies": {
     "@meshsdk/core": "2.0.1",
