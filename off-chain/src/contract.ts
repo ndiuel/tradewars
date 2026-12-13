@@ -9,6 +9,7 @@ import {
   mint,
   output,
   outputReference,
+  guard,
   referenceInput,
   resolveScriptHash,
   spend,
@@ -313,11 +314,13 @@ export const endRedeemer = (stateOutIx: number): DataIn =>
 export const submitResultsRedeemer = (
   winners: Winner[],
   resultsHash: string,
+  disputeUntil: number,
   stateOutIx: number,
 ): DataIn =>
   mConStr(5, [
     winners.map(winnerData),
     resultsHash,
+    BigInt(disputeUntil),
     BigInt(stateOutIx),
   ]);
 
@@ -559,7 +562,7 @@ export function withParticipant(
   return {
     ...state,
     participantCount: state.participantCount + 1,
-    participants: [...state.participants, participant],
+    participants: [participant, ...state.participants],
     totalEntries: state.totalEntries + state.config.entryFee,
   };
 }
@@ -594,6 +597,13 @@ export function shortHash(hash: string, size = 8): string {
   return hash.length > size * 2
     ? `${hash.slice(0, size)}…${hash.slice(-size)}`
     : hash;
+}
+
+/** A required-signer guard so local script evaluation sees the signer. */
+function authGuard(credential: Credential) {
+  return credential.type === "vkey"
+    ? guard.pubKey({ keyHash: credential.hash, label: "auth" })
+    : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -708,8 +718,10 @@ export class TournamentContract {
       outputIndex: seedUtxo.outputIndex,
     });
     const state = initialCreatedState(config);
+    const organiserGuard = authGuard(config.organiser);
     const built = await this.builder.build(
       [
+        ...(organiserGuard ? [organiserGuard] : []),
         spend.pubKey({ utxo: seedUtxo, label: "seed" }),
         mint.plutus({
           script: { code: scripts.script, version: LANGUAGE_VERSION },
@@ -728,7 +740,7 @@ export class TournamentContract {
           datum: { type: "inline", data: protocolDatumState(state) },
           label: "state",
         }),
-        validity({ from: Date.now(), until: Date.now() + 15 * 60_000 }),
+        validity({ from: (await this.chainTimeMs()) - 2 * 60_000, until: (await this.chainTimeMs()) + 15 * 60_000 }),
       ],
       { payer: this.wallet },
     );
@@ -748,12 +760,14 @@ export class TournamentContract {
       next,
       0n,
       {
-      from: Date.now(),
-      until: Math.min(
-        stateUtxo.state.config.registrationDeadline,
-        Date.now() + 15 * 60_000,
-      ),
-    });
+        from: (await this.chainTimeMs()) - 30_000,
+        until: Math.min(
+          stateUtxo.state.config.registrationDeadline,
+          (await this.chainTimeMs()) + 15 * 60_000,
+        ),
+      },
+      stateUtxo.state.config.organiser,
+    );
   }
 
   async register(
@@ -764,8 +778,10 @@ export class TournamentContract {
     const state = stateUtxo.state;
     const entryUnit = scripts.policyId + participant;
     const next = withParticipant(state, participant);
+    const participantGuard = authGuard({ type: "vkey", hash: participant });
     return this.builder.build(
       [
+        ...(participantGuard ? [participantGuard] : []),
         spend.plutus({
           utxo: stateUtxo.utxo,
           script: { code: scripts.script, version: LANGUAGE_VERSION },
@@ -814,10 +830,10 @@ export class TournamentContract {
           label: "state",
         }),
         validity({
-          from: Date.now(),
+          from: (await this.chainTimeMs()) - 30_000,
           until: Math.min(
             state.config.registrationDeadline,
-            Date.now() + 15 * 60_000,
+            (await this.chainTimeMs()) + 15 * 60_000,
           ),
         }),
       ],
@@ -835,8 +851,10 @@ export class TournamentContract {
     const next = withSponsor(state, amount);
     const receiptName =
       "53504f4e534f52" + sponsor + randomHex(8); // "SPONSOR" + key + nonce
+    const sponsorGuard = authGuard({ type: "vkey", hash: sponsor });
     return this.builder.build(
       [
+        ...(sponsorGuard ? [sponsorGuard] : []),
         spend.plutus({
           utxo: stateUtxo.utxo,
           script: { code: scripts.script, version: LANGUAGE_VERSION },
@@ -888,8 +906,8 @@ export class TournamentContract {
           label: "state",
         }),
         validity({
-          from: Date.now(),
-          until: Math.min(state.config.endTime, Date.now() + 15 * 60_000),
+          from: (await this.chainTimeMs()) - 30_000,
+          until: Math.min(state.config.endTime, (await this.chainTimeMs()) + 15 * 60_000),
         }),
       ],
       { payer: this.wallet },
@@ -901,8 +919,8 @@ export class TournamentContract {
     stateUtxo: TournamentUtxo,
   ): Promise<Awaited<ReturnType<TxBuilder["build"]>>> {
     const state = stateUtxo.state;
-    this.requireTime(state.config.startTime, "activation has not started");
-    if (Date.now() >= state.config.endTime) {
+    await this.requireTime(state.config.startTime, "activation has not started");
+    if ((await this.chainTimeMs()) >= state.config.endTime) {
       throw new Error("trading window has ended; end the tournament instead");
     }
     return this.buildStateTransition(
@@ -912,7 +930,7 @@ export class TournamentContract {
       (ctx) => activateRedeemer(ctx.output("state")),
       withStatus(state, "active"),
       0n,
-      { from: Date.now(), until: state.config.endTime - 1 },
+      { from: Math.max(state.config.startTime, (await this.chainTimeMs()) - 30_000), until: state.config.endTime - 1 },
     );
   }
 
@@ -921,7 +939,7 @@ export class TournamentContract {
     stateUtxo: TournamentUtxo,
   ): Promise<Awaited<ReturnType<TxBuilder["build"]>>> {
     const state = stateUtxo.state;
-    this.requireTime(state.config.endTime, "tournament has not ended");
+    await this.requireTime(state.config.endTime, "tournament has not ended");
     return this.buildStateTransition(
       scripts,
       stateUtxo,
@@ -929,7 +947,7 @@ export class TournamentContract {
       (ctx) => endRedeemer(ctx.output("state")),
       withStatus(state, "ended"),
       0n,
-      { from: Date.now(), until: Date.now() + 15 * 60_000 },
+      { from: Math.max(state.config.endTime, (await this.chainTimeMs()) - 30_000), until: (await this.chainTimeMs()) + 15 * 60_000 },
     );
   }
 
@@ -940,7 +958,7 @@ export class TournamentContract {
     resultsHash: string,
   ): Promise<Awaited<ReturnType<TxBuilder["build"]>>> {
     const state = stateUtxo.state;
-    this.requireTime(state.config.endTime, "tournament has not ended");
+    await this.requireTime(state.config.endTime, "tournament has not ended");
     const total = state.totalEntries + state.sponsorTotal;
     const { amounts, platformFee } = computePayouts(total, state.config);
     if (amounts.length !== winners.length) {
@@ -954,7 +972,7 @@ export class TournamentContract {
     const disputeUntil =
       state.status === "results_submitted"
         ? state.disputeUntil
-        : Date.now() + state.config.disputeWindow;
+        : (await this.chainTimeMs()) + state.config.disputeWindow;
     const next: TournamentState = {
       ...state,
       status: "results_submitted",
@@ -968,10 +986,16 @@ export class TournamentContract {
       stateUtxo,
       "state",
       (ctx) =>
-        submitResultsRedeemer(winners, resultsHash, ctx.output("state")),
+        submitResultsRedeemer(
+          winners,
+          resultsHash,
+          disputeUntil,
+          ctx.output("state"),
+        ),
       next,
       0n,
-      { from: Date.now(), until: Date.now() + 15 * 60_000 },
+      { from: Math.max(state.config.endTime, (await this.chainTimeMs()) - 30_000), until: (await this.chainTimeMs()) + 15 * 60_000 },
+      state.config.settlementAuthority,
     );
   }
 
@@ -983,7 +1007,7 @@ export class TournamentContract {
     if (state.status !== "results_submitted") {
       throw new Error("Tournament results have not been submitted");
     }
-    this.requireTime(state.disputeUntil, "dispute window is still open");
+    await this.requireTime(state.disputeUntil, "dispute window is still open");
 
     const burnAssets: Record<string, bigint> = {};
     for (const deposit of deposits) {
@@ -1079,8 +1103,8 @@ export class TournamentContract {
           ]
         : []),
       validity({
-        from: Date.now(),
-        until: Date.now() + 15 * 60_000,
+        from: Math.max(state.disputeUntil, (await this.chainTimeMs()) - 30_000),
+        until: (await this.chainTimeMs()) + 15 * 60_000,
       }),
     ];
 
@@ -1092,6 +1116,11 @@ export class TournamentContract {
     stateUtxo: TournamentUtxo,
   ): Promise<Awaited<ReturnType<TxBuilder["build"]>>> {
     const state = stateUtxo.state;
+    const needsOrganiser =
+      state.status === "created" ||
+      (state.status === "registration_open" &&
+        state.participantCount === 0 &&
+        (await this.chainTimeMs()) < state.config.startTime);
     return this.buildStateTransition(
       scripts,
       stateUtxo,
@@ -1099,7 +1128,8 @@ export class TournamentContract {
       (ctx) => cancelRedeemer(ctx.output("state")),
       withStatus(state, "cancelled"),
       0n,
-      { from: Date.now(), until: Date.now() + 15 * 60_000 },
+      { from: (await this.chainTimeMs()) - 30_000, until: (await this.chainTimeMs()) + 15 * 60_000 },
+      needsOrganiser ? state.config.organiser : undefined,
     );
   }
 
@@ -1109,8 +1139,10 @@ export class TournamentContract {
     depositUtxo: DepositUtxo,
   ): Promise<Awaited<ReturnType<TxBuilder["build"]>>> {
     const { participant, amount } = depositUtxo.deposit;
+    const participantGuard = authGuard({ type: "vkey", hash: participant });
     return this.builder.build(
       [
+        ...(participantGuard ? [participantGuard] : []),
         referenceInput({ utxo: stateUtxo.utxo, label: "state-ref" }),
         spend.plutus({
           utxo: depositUtxo.utxo,
@@ -1131,7 +1163,7 @@ export class TournamentContract {
           value: { lovelace: amount },
           label: "refund",
         }),
-        validity({ from: Date.now(), until: Date.now() + 15 * 60_000 }),
+        validity({ from: (await this.chainTimeMs()) - 2 * 60_000, until: (await this.chainTimeMs()) + 15 * 60_000 }),
       ],
       { payer: this.wallet },
     );
@@ -1145,8 +1177,10 @@ export class TournamentContract {
     const { sponsor, amount } = sponsorUtxo.sponsor;
     const tokenName = assetNameOf(sponsorUtxo.utxo, scripts.policyId);
     if (!tokenName) throw new Error("Sponsor UTxO has no receipt token");
+    const sponsorGuard = authGuard({ type: "vkey", hash: sponsor });
     return this.builder.build(
       [
+        ...(sponsorGuard ? [sponsorGuard] : []),
         referenceInput({ utxo: stateUtxo.utxo, label: "state-ref" }),
         spend.plutus({
           utxo: sponsorUtxo.utxo,
@@ -1167,13 +1201,31 @@ export class TournamentContract {
           value: { lovelace: amount },
           label: "refund",
         }),
-        validity({ from: Date.now(), until: Date.now() + 15 * 60_000 }),
+        validity({ from: (await this.chainTimeMs()) - 2 * 60_000, until: (await this.chainTimeMs()) + 15 * 60_000 }),
       ],
       { payer: this.wallet },
     );
   }
 
   // -- internal -------------------------------------------------------------
+
+  private tipCache: { at: number; timeMs: number } | null = null;
+
+  /**
+   * The chain's own clock in milliseconds. Preprod blocks trail wall clock, so
+   * validity ranges anchored to wall clock can start in the future for the
+   * ledger and get rejected as not yet valid. Anchor them to the chain tip.
+   */
+  private async chainTimeMs(): Promise<number> {
+    const now = Date.now();
+    if (this.tipCache && now - this.tipCache.at < 5_000) {
+      return this.tipCache.timeMs;
+    }
+    const block = await this.provider?.fetchLatestBlock?.();
+    const timeMs = block ? Number(block.time) * 1000 : now;
+    this.tipCache = { at: now, timeMs };
+    return timeMs;
+  }
 
   private async buildStateTransition(
     scripts: TournamentScripts,
@@ -1183,9 +1235,12 @@ export class TournamentContract {
     next: TournamentState,
     topUp: bigint,
     range: { from: number; until: number },
+    guardCredential?: Credential,
   ): Promise<Awaited<ReturnType<TxBuilder["build"]>>> {
+    const requiredGuard = guardCredential ? authGuard(guardCredential) : null;
     return this.builder.build(
       [
+        ...(requiredGuard ? [requiredGuard] : []),
         spend.plutus({
           utxo: stateUtxo.utxo,
           script: { code: scripts.script, version: LANGUAGE_VERSION },
@@ -1235,7 +1290,7 @@ export class TournamentContract {
     );
   }
 
-  private requireTime(threshold: number, message: string): void {
-    if (Date.now() < threshold) throw new Error(message);
+  private async requireTime(threshold: number, message: string): Promise<void> {
+    if ((await this.chainTimeMs()) < threshold) throw new Error(message);
   }
 }

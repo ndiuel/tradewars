@@ -672,14 +672,15 @@ fn spend_state(
             input_lovelace,
           ),
         }
-      SubmitResults { winners, results_hash, state_out_ix } -> {
+      SubmitResults { winners, results_hash, dispute_until, state_out_ix } -> {
         let total_pool = state.total_entries + state.sponsor_total
         let (amounts, platform_fee) = compute_payouts(total_pool, state.config)
         let winner_amounts = list.map(winners, fn(winner) { winner.amount })
         let unique_winners =
           list.unique(list.map(winners, fn(winner) { winner.participant }))
-        let dispute_until = if state.status == Ended {
-          time + state.config.dispute_window
+        let min_dispute_until = time + state.config.dispute_window
+        let final_dispute_until = if state.status == Ended {
+          dispute_until
         } else {
           state.dispute_until
         }
@@ -701,9 +702,15 @@ fn spend_state(
           winner_amounts == amounts,
           list.all(amounts, fn(amount) { amount >= min_payout }),
           if state.status == ResultsSubmitted {
-            time < state.dispute_until
+            and {
+              dispute_until == state.dispute_until,
+              time < state.dispute_until,
+            }
           } else {
-            True
+            and {
+              dispute_until >= min_dispute_until,
+              dispute_until <= min_dispute_until + 3_600_000,
+            }
           },
           no_mints(tx, policy_id),
           valid_state_output(
@@ -714,7 +721,7 @@ fn spend_state(
               state,
               winners,
               platform_fee,
-              dispute_until,
+              final_dispute_until,
               results_hash,
             ),
             input_lovelace,
@@ -1560,7 +1567,7 @@ test submit_winner_takes_all_success() {
   spend_state(
     test_policy_id,
     state,
-    SubmitResults { winners, results_hash, state_out_ix: 0 },
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
     state_ref,
     tx,
   )
@@ -1581,7 +1588,7 @@ test submit_top_three_success() {
   spend_state(
     test_policy_id,
     state,
-    SubmitResults { winners, results_hash, state_out_ix: 0 },
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
     state_ref,
     tx,
   )
@@ -1594,7 +1601,7 @@ test submit_fails_unauthorized_signer() fail {
   spend_state(
     test_policy_id,
     state,
-    SubmitResults { winners, results_hash, state_out_ix: 0 },
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
     state_ref,
     tx,
   )
@@ -1607,7 +1614,7 @@ test submit_fails_before_end() fail {
   spend_state(
     test_policy_id,
     state,
-    SubmitResults { winners, results_hash, state_out_ix: 0 },
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
     state_ref,
     tx,
   )
@@ -1620,7 +1627,7 @@ test submit_fails_non_participant() fail {
   spend_state(
     test_policy_id,
     state,
-    SubmitResults { winners, results_hash, state_out_ix: 0 },
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
     state_ref,
     tx,
   )
@@ -1633,7 +1640,7 @@ test submit_fails_wrong_payout_amount() fail {
   spend_state(
     test_policy_id,
     state,
-    SubmitResults { winners, results_hash, state_out_ix: 0 },
+    SubmitResults { winners, results_hash, dispute_until: 3_300_000, state_out_ix: 0 },
     state_ref,
     tx,
   )

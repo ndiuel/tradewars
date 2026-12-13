@@ -9,7 +9,12 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed-demo.ts",
+    "preprod:create": "tsx scripts/preprod-create.ts",
+    "preprod:join": "tsx scripts/preprod-join.ts",
+    "preprod:trade": "tsx scripts/preprod-trade.ts",
+    "preprod:settle": "tsx scripts/preprod-settle.ts",
+    "preprod:clean": "tsx scripts/clean-demo.ts"
   },
   "dependencies": {
     "@meshsdk/core": "2.0.1",

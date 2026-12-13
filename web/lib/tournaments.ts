@@ -192,7 +192,16 @@ export function updateTournamentStatus(
        prize_pool_lovelace = COALESCE(?, prize_pool_lovelace),
        updated_at = unixepoch() * 1000
      WHERE id = ?`,
-  ).run(status, state ? JSON.stringify(state) : null, prize ?? null, id);
+  ).run(
+    status,
+    state
+      ? JSON.stringify(state, (_, value) =>
+          typeof value === "bigint" ? value.toString() : value,
+        )
+      : null,
+    prize ?? null,
+    id,
+  );
 }
 
 export function ensureParticipant(

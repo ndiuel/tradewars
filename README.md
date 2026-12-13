@@ -269,15 +269,50 @@ address and seed UTxO on every tournament page.
 
 ### Verified values
 
-Fill these after the first preprod run (they are intentionally blank in the
-repo until then):
+The values below are from the live Preprod run on 13 December 2026. Every hash
+is a real submitted transaction; nothing here is mocked.
 
 | Item | Value |
 |---|---|
-| Tournament script hash / policy id | _per tournament_ |
-| Script address | _per tournament_ |
-| Seed UTxO | _per tournament_ |
-| Platform receiver | _configured at creation_ |
+| Network | Preprod |
+| Tournament id (script hash / policy id) | `d3e2b1c746f141d73901ce796bed7e660dd8c548b07c33993de47ffa` |
+| Script address | `addr_test1wrf79vw8gmc5r4eeq888j6ld0enqmkx9fzc8cvue8hj8l7s7z3rff` |
+| Seed UTxO | `2841fdfd0dabc4e6574033b9a74751210558d3f1faa82baadc60470c22864124#1` |
+| Create | `45884f354866d22c35732df096f1262b68f7a0007ff0fa4c0e18b37b5aa3208a` |
+| Open registration | `9810534541c0740d8923ed0297c245eff0cfc8477a612ffec710c06d0d1664d5` |
+| Register organiser | `25d2a233ff2d8e49c4a4e45e288ca9257796ca24e80a9597449d0827f9f2ce93` |
+| Register player 2 | `033957d8406c45acc939026c8b8b0f458d46d489d8574f383de4ec116f7f38c1` |
+| Register player 3 | `f8459636c5cb9b4a4024ef0d99df7a56ebc9dd6644c7811a38dd6f9aa1c0d2de` |
+| Activate trading | `23da54ac890ca08f2aa8580479eff22444cd8584747d2b3fc279c19e7d8c5ba2` |
+| End trading | `be264fc63ee56effdfde7601064c372e399e4883f14fadf7a066ea44106ceb90` |
+| Submit results | `a064b2d90ee322a5f7e241e8cdad101ce04541c1bba8d9bb3847240101773ba0` |
+| Settle prize pool | `cc76a800adbd6b78d23c405d0ba1963d1a9e48da2ba3381ee326b882b454f909` |
+
+Entry fee was 10 tADA per player, so the pool is 30 tADA. Rankings are computed
+off-chain from live CoinGecko prices, hashed into the results, and the payout is
+a single settlement transaction over the three deposit UTxOs. This run settled
+18 / 7.5 / 4.5 tADA to the top three traders. The 2% platform fee was below the
+protocol's minimum payout, so the whole pool went to players.
+
+### Reproducing the run
+
+The Preprod flow scripts live in `web/scripts/` and use the funded wallets in
+`off-chain/.wallets.local.json` plus the Blockfrost and CoinGecko keys in the
+gitignored `.env.local` files:
+
+```bash
+cd web
+npm run preprod:create   # create + open a fresh tournament
+npm run preprod:join     # register three wallets
+npm run preprod:trade    # activate, then trade on live prices
+npm run preprod:settle   # end, freeze prices, submit results, settle the pool
+npm run preprod:clean    # remove seed-demo rows, keep the real tournament
+```
+
+The scripts wait for the chain's own clock (the tip, not wall time) before each
+deadline, because Preprod blocks trail wall clock by up to a minute. A
+transaction whose validity range starts at wall-clock "now" is rejected as not
+yet valid; the builders anchor ranges to the latest block instead.
 
 ## Testing
 
@@ -342,7 +377,7 @@ cardano-tournament-protocol/
 │   │                        # wallet, join
 │   ├── components/          # social buttons, tournament talk, feed, charts
 │   ├── lib/                 # SQLite, CoinGecko, portfolios, leaderboard, social
-│   └── scripts/seed-demo.ts # optional UI-only demo data, not chain data
+│   └── scripts/  # seed-demo.ts (UI fixtures) + preprod-*.ts (real chain flow)
 ├── devnet/
 ├── blueprint/plutus.json
 ├── spec/tournament.md
@@ -354,7 +389,8 @@ cardano-tournament-protocol/
 `web/scripts/seed-demo.ts` inserts four **fake** tournaments, portfolios, price
 snapshots, profiles, follows, activity and comments so the interface can be
 reviewed without a chain. It is not on-chain data and is not run automatically.
-Delete `web/data/tradewars.db` before a real demo.
+Delete `web/data/tradewars.db` before a real demo. To keep a real tournament and
+drop only the fixtures, run `npm run preprod:clean` from `web/`.
 
 ## Credits
 

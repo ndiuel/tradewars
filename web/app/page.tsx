@@ -160,13 +160,12 @@ export default async function LandingPage() {
                 })}
               </div>
               <div className="mt-5 rounded-xl border border-lime-400/15 bg-lime-400/[0.05] p-4">
-                <p className="label text-lime-300/80">Demo distribution</p>
+                <p className="label text-lime-300/80">Tournament payout</p>
                 <p className="mono mt-2 text-2xl font-semibold text-white">
-                  {formatAda(294_000_000n)}
+                  {formatAda(300_000_000n)}
                 </p>
                 <p className="mt-1 text-xs text-white/40">
-                  Winner takes all · 20 × 10 ADA · 2% platform fee
-                </p>
+                  Top three split the pool 60 / 25 / 15; preprod entry is 10 tADA per player.</p>
               </div>
             </div>
           </div>

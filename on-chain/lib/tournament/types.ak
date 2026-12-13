@@ -154,6 +154,7 @@ pub type SpendRedeemer {
   SubmitResults {
     winners: List<Winner>,
     results_hash: ByteArray,
+    dispute_until: Int,
     state_out_ix: Int,
   }
   Settle {
